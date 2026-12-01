@@ -5,7 +5,7 @@ import { supabase } from "../../lib/supabase";
 import AdminNotifications from './AdminNotifications';
 import { useModalFocus } from '../../hooks/useModalFocus';
 
-export type AdminSection = "inicio" | "personal" | "mesas" | "breb" | "inventario" | "reservas" | "carta-bebidas" | "registrar-venta" | "pedidos-menu" | "pedidos-carta" | "pedidos-bebidas" | "pedidos" | "clientes" | "cumpleanos" | "estadisticas" | "productos" | "categorias" | "promociones" | "menu-dia" | "experiencia";
+export type AdminSection = "inicio" | "bonos" | "personal" | "mesas" | "breb" | "inventario" | "reservas" | "carta-bebidas" | "registrar-venta" | "pedidos-menu" | "pedidos-carta" | "pedidos-bebidas" | "pedidos" | "clientes" | "cumpleanos" | "estadisticas" | "productos" | "categorias" | "promociones" | "menu-dia" | "experiencia";
 
 type Props = { activeSection?: AdminSection; onChangeSection?: (section: AdminSection) => void; onExportCSV?: () => void; children: React.ReactNode };
 
@@ -19,6 +19,7 @@ const sections = [
   { id: "cumpleanos", label: "Cumpleaños", icon: Calendar },
   { id: "carta-bebidas", label: "Carta y bebidas", icon: Utensils },
   { id: "productos", label: "Productos", icon: Package },
+  { id: "bonos", label: "Bonos de regalo", icon: Tag },
   { id: "mesas", label: "Mesas y caja", icon: Utensils },
   { id: "personal", label: "Personal y turnos", icon: Users },
   { id: "breb", label: "Avisos Bre-B", icon: Landmark },

@@ -1,3 +1,4 @@
+import GiftAdmin from '../components/admin/GiftAdmin';
 import StaffManager from '../components/admin/StaffManager';
 import TablesBoard from '../components/admin/TablesBoard';
 import BrebNotices from '../components/admin/BrebNotices';
@@ -1066,6 +1067,7 @@ export default function AdminDashboard() {
         )}
 
         {activeTab === 'inicio' && <AdminHome onNavigate={setActiveTab} />}
+        {activeTab === 'bonos' && <GiftAdmin />}
         {activeTab === 'personal' && <StaffManager />}
         {activeTab === 'mesas' && <TablesBoard orders={laTubaOrders} onOpen={id => navigate(`/admin/pedido/${id}`)} onNew={() => setActiveTab('registrar-venta')} />}
         {activeTab === 'breb' && <BrebNotices showHistory />}
