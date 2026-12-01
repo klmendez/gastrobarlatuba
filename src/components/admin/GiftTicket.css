@@ -1,0 +1,19 @@
+.gift-ticket { display: none; }
+@media print {
+  @page { margin: 0; }
+  body:has(.gift-ticket) > :not(.gift-ticket) { display: none !important; }
+  body:has(.gift-ticket) { margin: 0; background: white; }
+  .gift-ticket { display: block; box-sizing: border-box; width: 72mm; max-width: 100%; padding: 3mm 2mm; margin: 0 auto; color: black; background: white; font: 11px/1.4 Arial, sans-serif; overflow-wrap: anywhere; }
+  .gift-ticket header, .gift-ticket footer { text-align: center; }
+  .gift-ticket header { border-bottom: 1px dashed black; padding-bottom: 2mm; }
+  .gift-ticket header img { display: block; width: 23mm; height: 23mm; object-fit: contain; margin: 0 auto 1mm; }
+  .gift-ticket header strong, .gift-ticket header span { display: block; }
+  .gift-ticket header strong { font-size: 14px; }
+  .gift-ticket h1 { font-size: 16px; text-align: center; margin: 3mm 0; }
+  .gift-ticket-subtitle { text-align: center; margin: 0 0 2mm; }
+  .gift-ticket-benefit { text-align: center; font-size: 13px; font-weight: bold; }
+  .gift-ticket-code { text-align: center; border-block: 1px dashed black; padding: 2mm 0; }
+  .gift-ticket dl { display: grid; grid-template-columns: 1fr 1fr; gap: 1mm; margin: 3mm 0; }
+  .gift-ticket dd { margin: 0; text-align: right; }
+  .gift-ticket footer { border-top: 1px dashed black; padding-top: 2mm; }
+}
