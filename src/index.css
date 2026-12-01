@@ -3,7 +3,8 @@
 
 /* Legibilidad y navegación, también con zoom y teclado. */
 html { scroll-padding-top: 6rem; }
-.public-site :focus-visible { outline: 3px solid #98632d; outline-offset: 4px; }
+.public-site :focus-visible, .admin-theme :focus-visible, .skip-link:focus-visible { outline: 3px solid #98632d; outline-offset: 3px; }
+.admin-theme aside :focus-visible { outline-color: #fff4dc; outline-offset: -3px; }
 .skip-link { position: fixed; left: 1rem; top: -8rem; z-index: 200; padding: .8rem 1rem; background: #fff; color: #48230f; }
 .skip-link:focus { top: 1rem; }
 .welcome-screen { position: fixed; inset: 0; z-index: 150; display: grid; place-items: center; overflow: auto; padding: 1.5rem; background: #48230f; color: #faf6ef; text-align: center; }
@@ -12,7 +13,7 @@ html { scroll-padding-top: 6rem; }
 .welcome-eyebrow { font-size: .875rem; letter-spacing: .12em; text-transform: uppercase; }
 .welcome-content button { margin-top: 1.5rem; padding: .8rem 1.2rem; border: 1px solid currentColor; }
 @media (prefers-reduced-motion: reduce) {
-  .public-site *, .public-site *::before, .public-site *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  .public-site *, .public-site *::before, .public-site *::after, .admin-theme *, .admin-theme *::before, .admin-theme *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
 @media (max-width: 639px) {
   .public-site input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), .public-site select, .public-site textarea { font-size: 1rem !important; }
