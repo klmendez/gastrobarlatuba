@@ -14,6 +14,7 @@ type Props = {
   items: PricedItem[];
   subtotal: number;
   delivery: number;
+  desechable?: number;
   total: number;
   canSend: boolean;
   onSend: () => void;
@@ -33,6 +34,7 @@ export default function OrderPricingSidebar({
   items,
   subtotal,
   delivery,
+  desechable = 0,
   total,
   canSend,
   onSend,
@@ -134,8 +136,9 @@ export default function OrderPricingSidebar({
           </div>
           <div className="flex items-center justify-between text-gray-500">
             <span>Envío</span>
-            <span>{cop(delivery)}</span>
+            <span>{cop(delivery - desechable)}</span>
           </div>
+          {desechable > 0 && <div className="flex items-center justify-between text-gray-500"><span>Desechable</span><span>{cop(desechable)}</span></div>}
 
           {onApplyCoupon ? (
             appliedCouponCode ? (

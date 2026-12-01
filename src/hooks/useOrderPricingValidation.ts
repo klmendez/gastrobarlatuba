@@ -50,6 +50,7 @@ type Result = {
   pricedItems: PricedOrderItem[];
   subtotal: number;
   delivery: number;
+  desechable: number;
   total: number;
   descuentoTotal: number;
   totalConDescuento: number;
@@ -237,6 +238,7 @@ export function useOrderPricingValidation({ items, service, barrio, address, nam
     }) : pricedItems,
     subtotal: remote.data?.subtotal ?? subtotal,
     delivery: remote.data?.delivery ?? delivery,
+    desechable: remote.data?.desechable ?? 0,
     total: remote.data?.total ?? total,
     descuentoTotal: remote.data?.descuentoTotal ?? descuentoTotal,
     totalConDescuento: remote.data?.total ?? totalConDescuento,

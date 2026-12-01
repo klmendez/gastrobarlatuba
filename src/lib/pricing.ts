@@ -47,8 +47,10 @@ export function extrasTotal(extrasQty: Record<string, number>, catalog: Extra[])
   }, 0);
 }
 
+export const DISPOSABLE_FEE = 2000;
+
 export function deliveryCost(service: "llevar" | "domicilio" | "local", barrio: Barrio | null): number {
   if (service !== "domicilio") return 0;
   if (!barrio) return 0;
-  return barrio.price ?? 0;
+  return barrio.price === null ? 0 : barrio.price + DISPOSABLE_FEE;
 }

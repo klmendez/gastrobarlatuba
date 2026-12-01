@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase';
 import type { OrderItem } from '../lib/whatsapp';
 import type { AppliedPromotion } from '../types/promotion';
 
-export type Quote = { items: OrderItem[]; subtotal: number; delivery: number; total: number; descuentoTotal: number; promociones: AppliedPromotion[] };
+export type Quote = { items: OrderItem[]; subtotal: number; delivery: number; desechable?: number; total: number; descuentoTotal: number; promociones: AppliedPromotion[] };
 export function useServerQuote(payload: unknown) {
   const key = JSON.stringify(payload);
   const [result, setResult] = useState<{ key: string; data: Quote | null; error: string }>({ key: '', data: null, error: '' });

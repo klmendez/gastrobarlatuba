@@ -8,7 +8,7 @@ type Order = PedidoFirestore & { id: string };
 type StatusHistoryRow = { estado: PedidoFirestore['estado']; timestamp: string; nota?: string };
 type OrderRow = {
   id: string; order_number: string; customer: PedidoFirestore['cliente']; items: PedidoFirestore['items'];
-  subtotal: number; delivery: number; total: number; service: PedidoFirestore['servicio']; paid_total?: number;
+  subtotal: number; delivery: number; disposable_fee?: number; total: number; service: PedidoFirestore['servicio']; paid_total?: number;
   payment_method: PedidoFirestore['formaPago']; status: PedidoFirestore['estado']; comments?: string;
   promotions?: PedidoFirestore['promociones']; discount_total?: number; admin_note?: string;
   payment_details?: PedidoFirestore['detallesPago']; delivery_amount?: number; business_amount?: number;
@@ -17,7 +17,7 @@ type OrderRow = {
 function mapOrder(row: OrderRow): Order {
   return {
     id: row.id, numeroOrden: row.order_number, cliente: row.customer, items: row.items,
-    subtotal: row.subtotal, delivery: row.delivery, total: row.total, servicio: row.service,
+    subtotal: row.subtotal, delivery: row.delivery, disposableFee: row.disposable_fee ?? 0, total: row.total, servicio: row.service,
     paidTotal: row.paid_total ?? 0,
     formaPago: row.payment_method, estado: row.status, comentarios: row.comments,
     promociones: row.promotions ?? [], descuentoTotal: row.discount_total,
@@ -35,10 +35,10 @@ export class OrderService {
     const { error } = await db().rpc('set_order_item_served', { p_order_id: orderId, p_item_id: itemId, p_served: served });
     if (error) throw new Error(error.message);
   }
-  static async createOrder(orderData: Omit<PedidoFirestore, 'createdAt' | 'updatedAt' | 'historialEstado'>): Promise<string> {
+  static async createOrder(orderData: Omit<PedidoFirestore, 'createdAt' | 'updatedAt' | 'historialEstado'>, staff = false): Promise<string> {
     const stable = { ...orderData, numeroOrden: undefined };
     const identity = submissionIdentity('order', stable);
-    const { data, error } = await db().rpc('create_public_order', { payload: { ...orderData, ...identity } });
+    const { data, error } = await db().rpc(staff ? 'staff_create_order' : 'create_public_order', { payload: { ...orderData, ...identity } });
     if (error) throw new Error(error.message);
     const created = Array.isArray(data) ? data[0] : data;
     if (!created?.id) throw new Error('No se pudo registrar el pedido');
@@ -78,7 +78,7 @@ export class OrderService {
     const current = await this.getOrder(id);
     if (!current) throw new Error('Pedido no encontrado');
     const row: Record<string, unknown> = { updated_at: new Date().toISOString() };
-    const mappings: Record<string, string> = { items: 'items', formaPago: 'payment_method', detallesPago: 'payment_details', servicio: 'service', estado: 'status', notaAdmin: 'admin_note', total: 'total', subtotal: 'subtotal', delivery: 'delivery', montoDomiciliario: 'delivery_amount', montoNegocio: 'business_amount', promociones: 'promotions', descuentoTotal: 'discount_total' };
+    const mappings: Record<string, string> = { items: 'items', formaPago: 'payment_method', detallesPago: 'payment_details', servicio: 'service', estado: 'status', notaAdmin: 'admin_note', total: 'total', subtotal: 'subtotal', delivery: 'delivery', disposableFee: 'disposable_fee', montoDomiciliario: 'delivery_amount', montoNegocio: 'business_amount', promociones: 'promotions', descuentoTotal: 'discount_total' };
     const updateValues = updates as Record<string, unknown>;
     for (const [key, column] of Object.entries(mappings)) if (key in updates) { const value = updateValues[key]; row[column] = value && typeof value === 'object' && '_methodName' in value ? null : value; }
     if (updates.cliente) row.customer = { ...current.cliente, ...updates.cliente };

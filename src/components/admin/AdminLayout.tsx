@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { BarChart3, Boxes, Calendar, ChevronDown, ChevronLeft, ChevronRight, Download, Home, LogOut, Menu, Package, PartyPopper, PlusCircle, Tag, Users, Utensils, X } from "lucide-react";
+import { Landmark, BarChart3, Boxes, Calendar, ChevronDown, ChevronLeft, ChevronRight, Download, Home, LogOut, Menu, Package, PartyPopper, PlusCircle, Tag, Users, Utensils, X } from "lucide-react";
 import { supabase } from "../../lib/supabase";
 import AdminNotifications from './AdminNotifications';
 
-export type AdminSection = "inicio" | "inventario" | "reservas" | "carta-bebidas" | "registrar-venta" | "pedidos-menu" | "pedidos-carta" | "pedidos-bebidas" | "pedidos" | "clientes" | "cumpleanos" | "estadisticas" | "productos" | "categorias" | "promociones" | "menu-dia" | "experiencia";
+export type AdminSection = "inicio" | "personal" | "mesas" | "breb" | "inventario" | "reservas" | "carta-bebidas" | "registrar-venta" | "pedidos-menu" | "pedidos-carta" | "pedidos-bebidas" | "pedidos" | "clientes" | "cumpleanos" | "estadisticas" | "productos" | "categorias" | "promociones" | "menu-dia" | "experiencia";
 
 type Props = { activeSection?: AdminSection; onChangeSection?: (section: AdminSection) => void; onExportCSV?: () => void; children: React.ReactNode };
 
@@ -18,6 +18,9 @@ const sections = [
   { id: "cumpleanos", label: "Cumpleaños", icon: Calendar },
   { id: "carta-bebidas", label: "Carta y bebidas", icon: Utensils },
   { id: "productos", label: "Productos", icon: Package },
+  { id: "mesas", label: "Mesas y caja", icon: Utensils },
+  { id: "personal", label: "Personal y turnos", icon: Users },
+  { id: "breb", label: "Avisos Bre-B", icon: Landmark },
   { id: "inventario", label: "Inventario", icon: Boxes },
   { id: "promociones", label: "Promociones", icon: Tag },
   { id: "estadisticas", label: "Estadísticas", icon: BarChart3 },

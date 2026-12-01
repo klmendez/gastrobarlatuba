@@ -41,6 +41,7 @@ export default function Navbar() {
         {links.map(([to, label]) => <NavLink key={to} to={to} end={to === "/"} className={({ isActive }) => `text-sm font-semibold transition ${isActive ? "text-rojo" : "text-stone-600 hover:text-rojo"}`}>{label}</NavLink>)}
       </nav>
       <div className="flex items-center gap-2">
+        <Link to="/guia" className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-rojo">Ver gu?a</Link>
         <Link to="/armar" className="hidden items-center gap-2 rounded-full bg-rojo px-5 py-2.5 text-sm font-semibold text-crema transition hover:bg-rojo-dark sm:inline-flex"><ShoppingBag size={16} /> Mi pedido</Link>
         <button ref={menuButton} aria-expanded={open} aria-controls={open ? 'menu-movil' : undefined} type="button" onClick={() => setOpen((value) => !value)} className="p-2 text-rojo lg:hidden" aria-label={open ? "Cerrar menú" : "Abrir menú"}>{open ? <X size={24} /> : <Menu size={24} />}</button>
       </div>

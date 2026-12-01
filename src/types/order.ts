@@ -44,6 +44,7 @@ export interface PedidoFirestore {
   couponCode?: string | null;
   subtotal: number;
   delivery: number;
+  disposableFee?: number;
   
   // Datos del cliente
   cliente: CustomerInfo;
@@ -97,6 +98,7 @@ export interface OrderUpdate {
   total?: number;
   subtotal?: number;
   delivery?: number;
+  disposableFee?: number;
   montoDomiciliario?: number;
   montoNegocio?: number;
   historialEstado?: {

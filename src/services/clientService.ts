@@ -61,6 +61,14 @@ export class ClientService {
     if (error) throw new Error(error.message);
     return (data ?? []).map(map);
   }
+  static async getAllContacts(): Promise<FirestoreClient[]> {
+    const { data: session, error: authError } = await db().auth.getSession();
+    if (authError) throw authError;
+    if (!session.session) throw new Error('Inicia sesi?n para consultar los contactos de La Tuba.');
+    const { data, error } = await db().from('contacts').select('*').order('updated_at', { ascending: false });
+    if (error) throw new Error(error.message);
+    return (data ?? []).map(map);
+  }
   static async searchClients(term: string): Promise<FirestoreClient[]> {
     const lower = term.toLowerCase().trim();
     const digits = normalizePhone(term);

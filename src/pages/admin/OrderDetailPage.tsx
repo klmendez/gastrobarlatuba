@@ -1,3 +1,4 @@
+import OrderActivity from '../../components/admin/OrderActivity';
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
@@ -248,6 +249,7 @@ export default function OrderDetailPage() {
       <AdminLayout>
           <div className="max-w-4xl mx-auto p-4 md:p-8">
             <OrderPayments orderId={order.id} total={order.total} onChanged={() => { void OrderService.getOrder(order.id).then(setOrder); }} />
+            <OrderActivity orderId={order.id} revision={order.updatedAt.toMillis()} />
           {/* Header */}
           <div className="flex items-center gap-3 mb-6">
             <button
@@ -470,8 +472,10 @@ export default function OrderDetailPage() {
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-gray-500">Envio:</span>
-                  <span className="text-black">{cop(order.delivery)}</span>
+                  <span className="text-black">{cop(order.delivery - (order.disposableFee ?? 0))}</span>
+
                 </div>
+                {(order.disposableFee ?? 0) > 0 && <div className="flex items-center justify-between"><span className="text-gray-500">Desechable:</span><span className="text-black">{cop(order.disposableFee ?? 0)}</span></div>}
 
                 {(order.descuentoTotal ?? 0) > 0 && (
                   <>
@@ -519,7 +523,7 @@ export default function OrderDetailPage() {
             <CalculadoraCambio
               orderId={order.id}
               total={order.total}
-              delivery={order.delivery}
+              delivery={Math.max(0, order.delivery - (order.disposableFee ?? 0))}
               savedDomi={order.montoDomiciliario}
               savedNegocio={order.montoNegocio}
             />

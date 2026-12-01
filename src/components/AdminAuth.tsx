@@ -1,3 +1,4 @@
+import StaffDashboard from './admin/StaffDashboard';
 import { useState, useEffect } from 'react';
 import { Lock, Eye, EyeOff, Mail } from 'lucide-react';
 import { supabase } from '../lib/supabase';
@@ -9,6 +10,7 @@ interface AdminAuthProps {
 
 export default function AdminAuth({ children }: AdminAuthProps) {
   const [user, setUser] = useState<User | null>(null);
+  const [staffRole, setStaffRole] = useState<string | null>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -28,12 +30,14 @@ export default function AdminAuth({ children }: AdminAuthProps) {
     let requestId = 0;
     const validate = async (current: User | null) => {
       const id = ++requestId;
-      if (!current) { if (active) { setUser(null); setLoading(false); } return; }
+      if (!current) { if (active) { setUser(null); setStaffRole(null); setLoading(false); } return; }
       if (active) setLoading(true);
       const { data: allowed, error: checkError } = await supabase!.rpc('is_la_tuba_admin');
       if (!active || id !== requestId) return;
-      if (checkError || !allowed) { setUser(null); setError('Esta cuenta no está habilitada para administrar La Tuba.'); }
-      else { setUser(current); setError(''); }
+      const staff = allowed ? null : await supabase!.rpc('la_tuba_staff_role');
+      if (!active || id !== requestId) return;
+      if ((checkError || !allowed) && !staff?.data) { setUser(null); setStaffRole(null); setError('Esta cuenta no tiene acceso a La Tuba.'); }
+      else { setUser(current); setStaffRole(staff?.data ?? null); setError(''); }
       setLoading(false);
     };
     void supabase.auth.getSession().then(({ data }) => validate(data.session?.user ?? null));
@@ -56,8 +60,8 @@ export default function AdminAuth({ children }: AdminAuthProps) {
       if (error) throw error;
       const { data: allowed, error: checkError } = await supabase.rpc('is_la_tuba_admin');
       if (checkError || !allowed) {
-        await supabase.auth.signOut();
-        setError('Esta cuenta no está habilitada para administrar La Tuba.');
+        const { data: role } = await supabase.rpc('la_tuba_staff_role');
+        if (!role) { await supabase.auth.signOut(); setError('Esta cuenta no tiene acceso a La Tuba.'); }
       }
     } catch (err: unknown) {
       console.error('Login error:', err);
@@ -78,7 +82,7 @@ export default function AdminAuth({ children }: AdminAuthProps) {
     if (!supabase || sendingLink) return;
     if (!email.trim()) { setError('Escribe tu correo de administrador.'); return; }
     setSendingLink(true); setError(''); setNotice('');
-    const { error: linkError } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: false, emailRedirectTo: `${window.location.origin}/admin` } });
+    const { error: linkError } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: true, emailRedirectTo: `${window.location.origin}/admin` } });
     if (linkError) setError('No se pudo enviar el enlace. Comprueba el correo o consulta al administrador de Supabase.');
     else setNotice('Si el correo tiene una cuenta en Supabase, revisa tu bandeja de entrada para iniciar sesión.');
     setSendingLink(false);
@@ -175,6 +179,8 @@ export default function AdminAuth({ children }: AdminAuthProps) {
       </div>
     );
   }
+
+  if (staffRole) return <StaffDashboard role={staffRole} />;
 
   return (
     <div>

@@ -223,7 +223,7 @@ export default function OrderDetailModal({ order, onClose }: OrderDetailModalPro
   return (
     <div className="fixed inset-0 z-50 overflow-hidden">
       <div className="absolute inset-0 bg-black/50" onClick={onClose} />
-      
+
       <div className="absolute right-0 top-0 h-full w-full max-w-2xl bg-white shadow-xl">
         <div className="flex h-full flex-col">
           {/* Header */}
@@ -249,7 +249,7 @@ export default function OrderDetailModal({ order, onClose }: OrderDetailModalPro
                   <Package size={20} />
                   Estado del Pedido
                 </h3>
-                
+
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="text-gray-500">Estado actual:</span>
@@ -257,12 +257,12 @@ export default function OrderDetailModal({ order, onClose }: OrderDetailModalPro
                       {STATUS_LABELS[order.estado]}
                     </span>
                   </div>
-                  
+
                   <div className="flex items-center justify-between">
                     <span className="text-gray-500">Fecha de creación:</span>
                     <span className="text-black">{formatDate(order.createdAt)}</span>
                   </div>
-                  
+
                   <div className="flex items-center justify-between">
                     <span className="text-gray-500">Última actualización:</span>
                     <span className="text-black">{formatDate(order.updatedAt)}</span>
@@ -291,13 +291,13 @@ export default function OrderDetailModal({ order, onClose }: OrderDetailModalPro
                   <User size={20} />
                   Información del Cliente
                 </h3>
-                
+
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="text-gray-500">Nombre:</span>
                     <span className="text-black">{order.cliente.nombres}</span>
                   </div>
-                  
+
                   <div className="flex items-center justify-between">
                     <span className="text-gray-500">Teléfono:</span>
                     <div className="flex items-center gap-2">
@@ -310,7 +310,7 @@ export default function OrderDetailModal({ order, onClose }: OrderDetailModalPro
                       </button>
                     </div>
                   </div>
-                  
+
                   {order.cliente.cedula && (
                     <div className="flex items-center justify-between">
                       <span className="text-gray-500">🎂 Cédula (descuento cumpleaños):</span>
@@ -329,7 +329,7 @@ export default function OrderDetailModal({ order, onClose }: OrderDetailModalPro
                         <span className="text-gray-500">Dirección:</span>
                         <span className="text-black">{order.cliente.direccion}</span>
                       </div>
-                      
+
                       {order.cliente.coordenadas && (
                         <div className="flex items-center justify-between">
                           <span className="text-gray-500">Ubicación:</span>
@@ -346,7 +346,7 @@ export default function OrderDetailModal({ order, onClose }: OrderDetailModalPro
                           </div>
                         </div>
                       )}
-                      
+
                       {order.cliente.ubicacionTiempoReal && order.cliente.ubicacionTiempoReal.length > 1 && (
                         <div className="rounded-lg border border-blue-500/30 bg-blue-500/10 p-3">
                           <div className="flex items-center gap-2 text-blue-300">
@@ -465,17 +465,19 @@ export default function OrderDetailModal({ order, onClose }: OrderDetailModalPro
                   <CreditCard size={20} />
                   Resumen de Pago
                 </h3>
-                
+
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="text-gray-500">Subtotal:</span>
                     <span className="text-black">{cop(order.subtotal)}</span>
                   </div>
-                  
+
                   <div className="flex items-center justify-between">
                     <span className="text-gray-500">Envío:</span>
-                    <span className="text-black">{cop(order.delivery)}</span>
+                    <span className="text-black">{cop(order.delivery - (order.disposableFee ?? 0))}</span>
+
                   </div>
+                {(order.disposableFee ?? 0) > 0 && <div className="flex items-center justify-between"><span className="text-gray-500">Desechable:</span><span className="text-black">{cop(order.disposableFee ?? 0)}</span></div>}
 
                   {(order.descuentoTotal ?? 0) > 0 && (
                     <>
@@ -496,7 +498,7 @@ export default function OrderDetailModal({ order, onClose }: OrderDetailModalPro
                     <span className="text-black">Total:</span>
                     <span className="text-black">{cop(order.total)}</span>
                   </div>
-                  
+
                   <div className="border-t border-gray-200 pt-3">
                     <span className="text-gray-500 block mb-2">Método de pago:</span>
                     {order.detallesPago && order.detallesPago.length > 0 ? (
@@ -524,7 +526,7 @@ export default function OrderDetailModal({ order, onClose }: OrderDetailModalPro
               <CalculadoraCambio
                 orderId={order.id}
                 total={order.total}
-                delivery={order.delivery}
+                delivery={Math.max(0, order.delivery - (order.disposableFee ?? 0))}
                 savedDomi={order.montoDomiciliario}
                 savedNegocio={order.montoNegocio}
               />

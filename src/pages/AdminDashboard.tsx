@@ -1,3 +1,6 @@
+import StaffManager from '../components/admin/StaffManager';
+import TablesBoard from '../components/admin/TablesBoard';
+import BrebNotices from '../components/admin/BrebNotices';
 import ScrollableTable from "../components/admin/ScrollableTable";
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -122,6 +125,7 @@ export default function AdminDashboard() {
   const [catError, setCatError] = useState<string | null>(null);
 
   const [clients, setClients] = useState<FirestoreClient[]>([]);
+  const [contactView, setContactView] = useState<'clientes' | 'prospectos'>('clientes');
   const [clientsLoading, setClientsLoading] = useState(false);
   const [clientsError, setClientsError] = useState('');
   const [clientSearchTerm, setClientSearchTerm] = useState('');
@@ -342,7 +346,7 @@ export default function AdminDashboard() {
     setClientsLoading(true);
     setClientsError('');
     try {
-      const allClients = await ClientService.getAllClients();
+      const allClients = await ClientService.getAllContacts();
       setClients(allClients);
     } catch (err) {
       console.error('Error loading clients:', err);
@@ -372,9 +376,10 @@ export default function AdminDashboard() {
   const isClientVip = (client: FirestoreClient) =>
     client.totalPedidos >= VIP_MIN_PEDIDOS || client.totalGastado >= VIP_MIN_GASTADO;
 
-  const isClientInactive = (client: FirestoreClient) => daysSinceLastPurchase(client) >= INACTIVE_DAYS_THRESHOLD;
+  const isClientInactive = (client: FirestoreClient) => client.totalPedidos > 0 && daysSinceLastPurchase(client) >= INACTIVE_DAYS_THRESHOLD;
 
   const filteredSortedClients = clients
+    .filter(c => contactView === 'clientes' ? c.totalPedidos > 0 : c.totalPedidos === 0)
     .filter(c =>
       clientSearchTerm === '' ||
       c.nombres.toLowerCase().includes(clientSearchTerm.toLowerCase()) ||
@@ -434,6 +439,7 @@ export default function AdminDashboard() {
         correo: newClientForm.correo.trim() || undefined,
       });
       setShowAddClient(false);
+      setContactView('prospectos');
       setNewClientForm({ nombres: '', celular: '', fechaNacimiento: '', correo: '' });
       await loadClients();
     } catch (err) {
@@ -683,7 +689,7 @@ export default function AdminDashboard() {
   };
 
   const handleExportCSV = () => {
-    const headers = ['Orden', 'Cliente', 'Telefono', 'Direccion', 'Estado', 'Total', 'Fecha', 'Pago'];
+    const headers = ['Orden', 'Cliente', 'Telefono', 'Direccion', 'Estado', 'Total', 'Fecha', 'M?todo de pago', 'Cobrado', 'Saldo'];
     const csvData = ordersForSection.map(order => [
       order.numeroOrden,
       order.cliente.nombres,
@@ -692,7 +698,9 @@ export default function AdminDashboard() {
       STATUS_LABELS[order.estado],
       order.total,
       order.createdAt?.toDate?.()?.toLocaleDateString() || 'N/A',
-      order.formaPago
+      order.formaPago,
+      order.paidTotal ?? 0,
+      Math.max(0, order.total - (order.paidTotal ?? 0))
     ]);
 
     const csvContent = [headers, ...csvData]
@@ -1058,6 +1066,9 @@ export default function AdminDashboard() {
         )}
 
         {activeTab === 'inicio' && <AdminHome onNavigate={setActiveTab} />}
+        {activeTab === 'personal' && <StaffManager />}
+        {activeTab === 'mesas' && <TablesBoard orders={laTubaOrders} onOpen={id => navigate(`/admin/pedido/${id}`)} onNew={() => setActiveTab('registrar-venta')} />}
+        {activeTab === 'breb' && <BrebNotices showHistory />}
         {activeTab === 'inventario' && <InventoryAdmin />}
         {activeTab === 'reservas' && <ReservationsAdmin />}
         {activeTab === 'registrar-venta' && <RegisterSale />}
@@ -1082,6 +1093,7 @@ export default function AdminDashboard() {
                     className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-lg text-sm outline-none focus:border-gray-400 focus:ring-2 focus:ring-gray-200"
                   />
                 </div>
+                <button type="button" onClick={() => { setNewClientError(''); setShowAddClient(true); }} className="flex items-center gap-1.5 rounded-lg bg-[#793713] px-3 py-2 text-xs font-semibold text-white"><Plus size={14} /> Agregar prospecto</button>
                 <button
                   onClick={exportClientsCSV}
                   className="flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-50"
@@ -1189,7 +1201,7 @@ export default function AdminDashboard() {
                               </td>
                               <td className="px-4 py-3">
                                 <div className="text-xs text-gray-600">
-                                  {daysSince === 0 ? 'Hoy' : daysSince === 1 ? 'Ayer' : `Hace ${daysSince} días`}
+                                  {client.totalPedidos === 0 ? 'Sin compras' : daysSince === 0 ? 'Hoy' : daysSince === 1 ? 'Ayer' : `Hace ${daysSince} días`}
                                 </div>
                               </td>
                               <td className="px-4 py-3">
@@ -1208,7 +1220,7 @@ export default function AdminDashboard() {
 
             {/* Contador */}
             <div className="mt-4 text-xs text-gray-400 font-medium">
-              {filteredSortedClients.length} de {clients.length} cliente{clients.length !== 1 ? 's' : ''}
+              {filteredSortedClients.length} de {clients.filter(c => contactView === 'clientes' ? c.totalPedidos > 0 : c.totalPedidos === 0).length} {contactView}
             </div>
 
             {/* Agregar cliente */}
@@ -1299,7 +1311,7 @@ export default function AdminDashboard() {
             ) : clientsError ? (
               <><SupabaseAdminAccess onConnected={loadClients} /><p role="alert" className="text-sm text-red-800">{clientsError}</p></>
             ) : (
-              <BirthdayCalendar clients={clients} />
+              <BirthdayCalendar clients={clients.filter(client => client.totalPedidos > 0)} />
             )}
           </>
         )}

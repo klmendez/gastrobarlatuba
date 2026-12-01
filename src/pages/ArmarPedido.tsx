@@ -98,7 +98,7 @@ export default function ArmarPedido() {
     setCouponError(null);
   };
 
-  const { pricedItems, subtotal, delivery, total, descuentoTotal, appliedPromotions, canSend, sendDisabledHint, validation } =
+  const { pricedItems, subtotal, delivery, desechable, total, descuentoTotal, appliedPromotions, canSend, sendDisabledHint, validation } =
     useOrderPricingValidation({ items, service, barrio, address, name, phone, promotions, appliedCouponCode });
 
   const [activeProductId, setActiveProductId] = useState<string | null>(null);
@@ -532,6 +532,7 @@ export default function ArmarPedido() {
         items={pricedItems}
         subtotal={subtotal}
         delivery={delivery}
+        desechable={desechable}
         total={total}
         canSend={canSend}
         onSend={handleSend}
