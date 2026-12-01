@@ -1,3 +1,4 @@
+import GiftRedeem from './GiftRedeem';
 import SaleTicket, { type Ticket } from "./SaleTicket";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check } from "lucide-react";
@@ -177,6 +178,7 @@ export default function RegisterSale({ staffRole }: { staffRole?: string } = {})
         <div className="my-5 flex justify-between border-y py-4 text-lg font-medium"><span>{selected.length && !quote.data ? 'Subtotal provisional' : 'Total'}</span><span>{cop(total)}</span></div>
         <button onClick={save} disabled={!total || !quote.data || busy} className="flex w-full items-center justify-center gap-2 bg-[#6b2c0e] px-4 py-3 font-medium text-white disabled:opacity-40"><Check size={17} /> {busy ? "Registrando…" : collectNow ? "Registrar y cobrar" : "Guardar pedido pendiente"}</button>
         <p role="status" className="mt-3 text-sm text-[#793713]">{message}</p>
+        {createdOrderId && !ticket?.paid && <GiftRedeem orderId={createdOrderId} onChanged={() => setTicket(null)} />}
         {!staffRole && createdOrderId && <Link to={`/admin/pedido/${createdOrderId}`} className="mt-3 inline-block text-sm font-semibold underline">Abrir pedido{collectNow ? "" : " y cobrar en caja"} →</Link>}
       </aside>
     </div>

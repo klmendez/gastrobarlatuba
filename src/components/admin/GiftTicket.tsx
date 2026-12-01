@@ -41,7 +41,7 @@ export default function GiftTicket({ gift, address }: { gift: GiftTicketData; ad
     <dl><dt>Fecha de compra</dt><dd>{new Date(gift.created_at).toLocaleString('es-CO', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Bogota' })}</dd>
       <dt>Comprado por</dt><dd>{gift.buyer}</dd>
       {gift.recipient && <><dt>Para</dt><dd>{gift.recipient}</dd></>}
-      <dt>Valor pagado</dt><dd>{cop(gift.sale_price)}</dd><dt>Medio de pago</dt><dd>{gift.payment_method}</dd>
+      <dt>Medio de pago</dt><dd>{gift.payment_method}</dd>
       <dt>Vencimiento</dt><dd>{expiration}</dd></dl>
     <footer>Presenta el código para redimir tu bono. Consulta el saldo disponible al canjearlo.<br /><strong>¡Gracias por regalar La Tuba!</strong></footer>
   </article>, document.body);
