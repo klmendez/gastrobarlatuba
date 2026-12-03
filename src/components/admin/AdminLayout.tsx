@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { Landmark, BarChart3, Boxes, Calendar, ChevronDown, ChevronLeft, ChevronRight, Download, Home, LogOut, Menu, Package, PartyPopper, PlusCircle, Tag, Users, Utensils, X } from "lucide-react";
+import { Landmark, BarChart3, Boxes, Calendar, ChevronDown, ChevronLeft, ChevronRight, Download, Gift, Home, LogOut, Menu, Package, PartyPopper, PlusCircle, Tag, Users, Utensils, X } from "lucide-react";
 import { supabase } from "../../lib/supabase";
 import AdminNotifications from './AdminNotifications';
 import { useModalFocus } from '../../hooks/useModalFocus';
@@ -19,12 +19,12 @@ const sections = [
   { id: "cumpleanos", label: "Cumpleaños", icon: Calendar },
   { id: "carta-bebidas", label: "Carta y bebidas", icon: Utensils },
   { id: "productos", label: "Productos", icon: Package },
-  { id: "bonos", label: "Bonos de regalo", icon: Tag },
+  { id: "promociones", label: "Promociones y cupones", icon: Tag },
+  { id: "bonos", label: "Bonos de regalo", icon: Gift },
   { id: "mesas", label: "Mesas y caja", icon: Utensils },
   { id: "personal", label: "Personal y turnos", icon: Users },
   { id: "breb", label: "Avisos Bre-B", icon: Landmark },
   { id: "inventario", label: "Inventario", icon: Boxes },
-  { id: "promociones", label: "Promociones", icon: Tag },
   { id: "estadisticas", label: "Estadísticas", icon: BarChart3 },
 ] as const;
 

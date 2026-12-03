@@ -10,6 +10,7 @@ import { ClientService, normalizePhone, type ContactLookup } from "../../service
 import { completeSubmission } from "../../lib/submission";
 import { cop } from "../../lib/format";
 import { useServerQuote } from "../../hooks/useServerQuote";
+import { usePromotions } from "../../hooks/usePromotions";
 import { getBasePrice } from "../../lib/pricing";
 import type { OrderItem, Service } from "../../lib/whatsapp";
 
@@ -42,6 +43,10 @@ export default function RegisterSale({ staffRole }: { staffRole?: string } = {})
   const [zoneId, setZoneId] = useState("");
   const [zones, setZones] = useState<DeliveryZone[]>([]);
   const [zoneError, setZoneError] = useState("");
+  const [couponInput, setCouponInput] = useState("");
+  const [couponCode, setCouponCode] = useState<string | null>(null);
+  const [couponError, setCouponError] = useState("");
+  const { promotions, loading: loadingPromotions } = usePromotions();
   const [collectNow, setCollectNow] = useState(false);
   const [createdOrderId, setCreatedOrderId] = useState<string | null>(null);
   const [message, setMessage] = useState("");
@@ -51,7 +56,9 @@ export default function RegisterSale({ staffRole }: { staffRole?: string } = {})
   const selected = useMemo(() => items.filter(item => item.qty > 0), [items]);
   const orderItems: OrderItem[] = useMemo(() => selected.map(item => ({ id: item.id, product: { id: item.dailyMenuId ?? item.id, ...(item.dailyMenuId ? { dailyMenuId: item.dailyMenuId, menuChoices: item.special ? { special: item.special } : {} } : {}), name: item.name, description: item.category, category: "frutafresh", categoryId: item.type === "menu_dia" ? "menu-del-dia" : `${item.type}-${item.category}`, toppingsIncludedMax: 0, prices: { fijo: item.price } }, qty: item.qty, version: null, size: null, toppingIds: [], extrasQty: {}, extraSelections: {} })), [selected]);
   const selectedZone = zones.find(zone => zone.id === zoneId);
-  const quote = useServerQuote({ items: orderItems, servicio: service, canal: 'admin', cliente: service === 'domicilio' ? { barrioId: zoneId, barrio: selectedZone?.name ?? '', direccion: address.trim() } : {} });
+  const quote = useServerQuote({ items: orderItems, servicio: service, canal: 'admin', couponCode, cliente: service === 'domicilio' ? { barrioId: zoneId, barrio: selectedZone?.name ?? '', direccion: address.trim() } : {} });
+  const couponPromotion = promotions.find(promo => promo.codigo?.trim().toUpperCase() === couponCode);
+  const couponApplied = couponPromotion && quote.data?.promociones.some(promo => promo.promoId === couponPromotion.id);
   const total = quote.data?.total ?? selected.reduce((sum, item) => sum + item.price * item.qty, 0);
 
   useEffect(() => {
@@ -104,6 +111,14 @@ export default function RegisterSale({ staffRole }: { staffRole?: string } = {})
     return () => { active = false; };
   }, []);
 
+  const applyCoupon = () => {
+    const code = couponInput.trim().toUpperCase();
+    const promotion = promotions.find(promo => promo.codigo?.trim().toUpperCase() === code);
+    if (!promotion) { setCouponError("Cupón inválido o inactivo."); return; }
+    if (promotion.usosMaximos != null && (promotion.usosActuales ?? 0) >= promotion.usosMaximos) { setCouponError("Este cupón ya alcanzó su límite de usos."); return; }
+    setCouponCode(code);
+    setCouponError("");
+  };
   const changeQty = (id: string, change: number) => setItems(current => current.map(item => item.id === id ? { ...item, qty: Math.max(0, item.qty + change) } : item));
   const save = async () => {
     if (saving.current) return;
@@ -120,13 +135,13 @@ export default function RegisterSale({ staffRole }: { staffRole?: string } = {})
     saving.current = true; setBusy(true); setMessage(""); setCreatedOrderId(null);
     try {
       const numeroOrden = OrderService.generateOrderNumber();
-      const orderId = await OrderService.createOrder({ numeroOrden, items: orderItems, total: quote.data.total, subtotal: quote.data.subtotal, delivery: quote.data.delivery, cliente: { nombres: genericCustomer ? 'Cliente general' : name.trim(), celular: genericCustomer ? '' : cleanPhone, ...(genericCustomer ? { generico: true } : {}), direccion: service === 'domicilio' ? address.trim() : '', ...(service === 'local' ? { mesa: Number(tableNumber) } : {}), ...(service === 'domicilio' && selectedZone ? { barrio: selectedZone.name, ...(reference.trim() ? { referencia: reference.trim() } : {}) } : {}) }, formaPago: payment, servicio: service, estado: collectNow ? "pagado" : "no_pagado", comentarios: "Pedido tomado desde administración", promociones: quote.data.promociones, descuentoTotal: quote.data.descuentoTotal, tipoVenta: saleType, canal: "admin" }, Boolean(staffRole));
+      const orderId = await OrderService.createOrder({ numeroOrden, items: orderItems, total: quote.data.total, subtotal: quote.data.subtotal, delivery: quote.data.delivery, cliente: { nombres: genericCustomer ? 'Cliente general' : name.trim(), celular: genericCustomer ? '' : cleanPhone, ...(genericCustomer ? { generico: true } : {}), direccion: service === 'domicilio' ? address.trim() : '', ...(service === 'local' ? { mesa: Number(tableNumber) } : {}), ...(service === 'domicilio' && selectedZone ? { barrio: selectedZone.name, ...(reference.trim() ? { referencia: reference.trim() } : {}) } : {}) }, formaPago: payment, servicio: service, estado: collectNow ? "pagado" : "no_pagado", comentarios: "Pedido tomado desde administración", promociones: quote.data.promociones, couponCode, descuentoTotal: quote.data.descuentoTotal, tipoVenta: saleType, canal: "admin" }, Boolean(staffRole));
       completeSubmission("order");
       const receipt = JSON.parse(sessionStorage.getItem("la-tuba-order-receipt") || "null") as { order_number?: string } | null;
       setMessage(`Pedido ${receipt?.order_number || numeroOrden} ${collectNow ? "registrado y cobrado" : "registrado, pendiente de pago"}, vinculado al cliente.`);
       setCreatedOrderId(orderId);
       setTicket({ number: receipt?.order_number || numeroOrden, customer: genericCustomer ? 'Cliente general' : name.trim(), date: new Date(), payment, paid: collectNow, quote: quote.data });
-      setItems(current => current.map(item => ({ ...item, qty: 0 }))); setName(""); setPhone(""); setGenericCustomer(false); setSelectedContact(null); setContactQuery(""); setService('local'); setTableNumber(''); setAddress(''); setReference(''); setZoneId('');
+      setItems(current => current.map(item => ({ ...item, qty: 0 }))); setName(""); setPhone(""); setGenericCustomer(false); setSelectedContact(null); setContactQuery(""); setService('local'); setTableNumber(''); setAddress(''); setReference(''); setZoneId(''); setCouponInput(''); setCouponCode(null); setCouponError('');
     } catch (error) { setMessage(error instanceof Error ? error.message : "No se pudo registrar la venta."); }
     finally { saving.current = false; setBusy(false); }
   };
@@ -171,6 +186,11 @@ export default function RegisterSale({ staffRole }: { staffRole?: string } = {})
         </fieldset>}
         <label className="mt-4 block text-xs font-semibold uppercase">{collectNow ? "Método de pago" : "Método previsto"}<select value={payment} onChange={event => setPayment(event.target.value as typeof payment)} className="mt-2 w-full border bg-white px-3 py-2"><option>Efectivo</option><option>Transferencia</option></select></label>
         {!collectNow && <p className="mt-1 text-xs text-[#806958]">Puedes registrar un método diferente cuando cobres en caja.</p>}
+        <div className="mt-5">
+          <label htmlFor="sale-coupon" className="block text-xs font-semibold uppercase">Código de cupón (opcional)</label>
+          {couponCode ? <div className="mt-2 text-sm"><p>Cupón <span className="font-mono font-semibold">{couponCode}</span></p><button type="button" onClick={() => { setCouponCode(null); setCouponInput(""); setCouponError(""); }} className="mt-1 text-[#793713] underline">Quitar cupón</button>{quote.data && <p role="status" className="mt-1 text-xs text-[#806958]">{couponApplied ? "Cupón aplicado al pedido." : "El cupón no aplica a este pedido o hay una promoción con mayor descuento."}</p>}</div> : <div className="mt-2 flex gap-2"><input id="sale-coupon" value={couponInput} onChange={event => { setCouponInput(event.target.value.toUpperCase()); setCouponError(""); }} onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); applyCoupon(); } }} placeholder="Código de cupón" className="min-w-0 flex-1 border bg-white px-3 py-2 text-sm" /><button type="button" onClick={applyCoupon} disabled={!couponInput.trim() || loadingPromotions} className="border border-[#6b2c0e] px-3 py-2 text-sm disabled:opacity-40">Aplicar</button></div>}
+          {couponError && <p role="alert" className="mt-1 text-xs text-red-700">{couponError}</p>}
+        </div>
         {selected.length > 0 && !quote.data && <p role="status" className="mt-4 text-xs text-[#806958]">{quote.error || 'Actualizando precios…'}</p>}
         {quote.data && quote.data.descuentoTotal > 0 && <p className="mt-4 flex justify-between text-sm"><span>Descuento</span><span>−{cop(quote.data.descuentoTotal)}</span></p>}
         {service === 'domicilio' && quote.data && <p className="mt-3 flex justify-between text-sm"><span>Domicilio</span><span>{cop(quote.data.delivery - (quote.data.desechable ?? 0))}</span></p>}
