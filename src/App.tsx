@@ -8,6 +8,7 @@ import PageErrorBoundary from './components/PageErrorBoundary';
 
 const Guia = lazy(() => import('./pages/Guia'));
 const Home = lazy(() => import('./pages/Home'));
+const Musica = lazy(() => import('./pages/Musica'));
 const CatalogoPage = lazy(() => import('./pages/CatalogoPage'));
 const Catalogo = lazy(() => import('./pages/Catalogo'));
 const ArmarPedido = lazy(() => import('./pages/ArmarPedido'));
@@ -43,6 +44,7 @@ function AppLayout() {
       <div id="contenido" tabIndex={-1} className="flex-1 min-w-0">
         <PageErrorBoundary key={location.pathname.startsWith('/armar') ? '/armar' : location.pathname}><Suspense fallback={<PageLoading />}><Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/musica" element={<Musica />} />
           <Route path="/guia" element={<Guia />} />
           <Route path="/catalogo" element={<CatalogoPage />} />
           <Route path="/productos" element={<Catalogo productType="otro" />} />

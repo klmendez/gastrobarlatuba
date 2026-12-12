@@ -1,3 +1,4 @@
+import { guideHint } from '../guideSession';
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { cop } from '../../lib/format';
@@ -45,7 +46,7 @@ export default function StatisticsAdmin() {
 
   return <div className="space-y-6 text-[#321506]">
     <header><h2 className="font-serif text-2xl text-[#542006]">Estadísticas de La Tuba</h2><p className="mt-2 text-sm text-[#806958]">Datos de Supabase, actualizados automáticamente cada 30 segundos. Zona horaria: Colombia.</p></header>
-    <div className="flex flex-wrap items-end gap-3"><fieldset><legend className="mb-1 text-xs font-semibold uppercase">Periodo</legend><div className="flex">{choices.map(choice => <button key={choice.value} type="button" aria-pressed={period === choice.value} onClick={() => setPeriod(choice.value)} className={`border px-4 py-2 text-sm ${period === choice.value ? 'border-[#6b2c0e] bg-[#6b2c0e] text-white' : 'border-[#d9c6ad] bg-white'}`}>{choice.label}</button>)}</div></fieldset><label className="text-xs font-semibold uppercase">Fecha de referencia<input type="date" value={date} onChange={event => { if (event.target.value) setDate(event.target.value); }} className="mt-1 block border bg-white px-3 py-2 text-sm font-normal" /></label><button type="button" onClick={() => setRevision(value => value + 1)} className="border px-4 py-2 text-sm">Actualizar</button></div>
+    <div className="flex flex-wrap items-end gap-3"><fieldset><legend className="mb-1 text-xs font-semibold uppercase">Periodo</legend><div className="flex">{choices.map(choice => <button key={choice.value} {...guideHint("Elige si quieres revisar un día, semana o mes.", 0, "periodo")} type="button" aria-pressed={period === choice.value} onClick={() => setPeriod(choice.value)} className={`border px-4 py-2 text-sm ${period === choice.value ? 'border-[#6b2c0e] bg-[#6b2c0e] text-white' : 'border-[#d9c6ad] bg-white'}`}>{choice.label}</button>)}</div></fieldset><label className="text-xs font-semibold uppercase">Fecha de referencia<input type="date" {...guideHint("Cambia la fecha de referencia del reporte.", 1)} value={date} onChange={event => { if (event.target.value) setDate(event.target.value); }} className="mt-1 block border bg-white px-3 py-2 text-sm font-normal" /></label><button type="button" onClick={() => setRevision(value => value + 1)} className="border px-4 py-2 text-sm">Actualizar</button></div>
     <p className="text-xs text-[#806958]">Desde {from} hasta antes de {until}. La semana empieza el lunes.</p>
     {loading && !result && <p role="status">Cargando estadísticas…</p>}
     {error && <p role="alert" className="border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}

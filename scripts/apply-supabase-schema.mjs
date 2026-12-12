@@ -42,6 +42,10 @@ try {
   await client.query(fs.readFileSync(new URL('../supabase/migrations/20261201_bonos.sql', import.meta.url), 'utf8'));
   await client.query(fs.readFileSync(new URL('../supabase/migrations/20261201_direccion_bonos.sql', import.meta.url), 'utf8'));
   await client.query(fs.readFileSync(new URL('../supabase/migrations/20261201_codigo_bonos.sql', import.meta.url), 'utf8'));
+  await client.query(fs.readFileSync(new URL('../supabase/migrations/20261205_payment_operation_separation.sql', import.meta.url), 'utf8'));
+  await client.query(fs.readFileSync(new URL('../supabase/migrations/20261205_refund_reason.sql', import.meta.url), 'utf8'));
+  await client.query(fs.readFileSync(new URL('../supabase/migrations/20261205_staff_payment_receipt.sql', import.meta.url), 'utf8'));
+  await client.query(fs.readFileSync(new URL('../supabase/migrations/20261211_music_requests.sql', import.meta.url), 'utf8'));
   const zonesSource = fs.readFileSync(new URL('../src/data/barrios.ts', import.meta.url), 'utf8');
   for (const match of zonesSource.matchAll(/\{ id: "([^"]+)", name: "([^"]+)", price: (\d+|null) \}/g)) {
     await client.query('insert into public.delivery_zones(id,name,price) values ($1,$2,$3) on conflict(id) do nothing', [match[1],match[2],match[3] === 'null' ? null : Number(match[3])]);

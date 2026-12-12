@@ -1,16 +1,15 @@
+import { guideHint } from '../guideSession';
 import { useEffect, useRef, useState } from 'react';
 import { Bell, Volume2 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
 import { cop } from '../../lib/format';
-import type { AdminSection } from './AdminLayout';
+import type { AdminSection } from './adminNavigation';
 
 type Notice = { id: string; created_at: string; label: string; detail: string };
 type Tab = 'pedidos' | 'reservas' | 'inventario';
 type Stock = { id: string; name: string; unit: string; quantity: number; minimum_quantity: number };
 
 export default function AdminNotifications({ onNavigate }: { onNavigate: (section: AdminSection) => void }) {
-  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<Tab>('pedidos');
   const [orders, setOrders] = useState<Notice[]>([]);
@@ -116,10 +115,10 @@ export default function AdminNotifications({ onNavigate }: { onNavigate: (sectio
     readRef.current = next; setRead(next);
     try { if (storageKey) localStorage.setItem(storageKey, JSON.stringify(next)); } catch { /* La marca se conserva mientras la pestaña esté abierta. */ }
   };
-  const go = (section: AdminSection) => { setOpen(false); if (window.location.pathname !== '/admin') navigate(`/admin?seccion=${section}`); else onNavigate(section); };
+  const go = (section: AdminSection) => { setOpen(false); onNavigate(section); };
   const rows = tab === 'pedidos' ? orders : reservations;
-  return <div className="relative"><button type="button" onClick={() => setOpen(value => !value)} aria-label={`Notificaciones: ${unread} sin leer`} aria-expanded={open} className="relative p-2 text-[#542006]"><Bell size={19} />{unread > 0 && <span className="absolute right-0 top-0 rounded-full bg-[#793713] px-1 text-[10px] leading-4 text-white">{unread > 99 ? '99+' : unread}</span>}</button>
-    {open && <section aria-label="Notificaciones" className="absolute right-0 top-full z-50 w-80 max-w-[88vw] border border-[#d9c6ad] bg-[#fff8e8] p-4 shadow-lg"><div className="flex items-center justify-between gap-2"><h2 className="text-sm font-semibold">Notificaciones</h2><button type="button" onClick={() => void enableSound()} className="inline-flex items-center gap-1 text-xs text-[#793713]"><Volume2 size={15} />{soundEnabled ? 'Sonido activo' : 'Activar sonido'}</button></div>
+  return <div className="relative"><button type="button" onClick={() => setOpen(value => !value)} aria-label={`Notificaciones: ${unread} sin leer`} aria-expanded={open} className="admin-icon-button relative text-[#542006]" {...guideHint("Aquí ves pedidos nuevos, reservas y alertas de inventario.", 70)}><Bell size={19} />{unread > 0 && <span className="absolute right-0 top-0 rounded-full bg-[#793713] px-1 text-[10px] leading-4 text-white">{unread > 99 ? '99+' : unread}</span>}</button>
+    {open && <section aria-label="Notificaciones" className="admin-notification-panel"><div className="flex items-center justify-between gap-2"><h2 className="text-sm font-semibold">Notificaciones</h2><button type="button" onClick={() => void enableSound()} className="inline-flex items-center gap-1 text-xs text-[#793713]"><Volume2 size={15} />{soundEnabled ? 'Sonido activo' : 'Activar sonido'}</button></div>
       <div role="tablist" className="mt-3 flex gap-3 border-b border-[#d9c6ad]">{([{id:'pedidos', label:`Pedidos (${unreadOrders})`},{id:'reservas',label:`Reservas (${unreadReservations})`},{id:'inventario',label:`Insumos (${stock.length})`}] as const).map(item => <button key={item.id} role="tab" aria-selected={tab === item.id} type="button" onClick={() => setTab(item.id)} className={`border-b-2 py-2 text-xs ${tab === item.id ? 'border-[#793713] font-semibold' : 'border-transparent text-[#806958]'}`}>{item.label}</button>)}</div>
       <p className="mt-2 text-[11px] text-[#806958]">El sonido avisa pedidos nuevos mientras el panel está abierto.</p>
       {loading && <p className="mt-3 text-xs">Cargando…</p>}{error && <p role="alert" className="mt-2 text-xs text-red-700">{error}</p>}

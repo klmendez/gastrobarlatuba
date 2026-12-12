@@ -33,7 +33,7 @@ try {
     const customer = { nombres:'Prueba servicio', celular:`8${String(Date.now()).slice(-9)}`, direccion:service === 'domicilio' ? 'Dirección de prueba' : '', ...(service === 'local' ? { mesa: 4 } : {}), ...(service === 'domicilio' ? { barrio: zone.name, referencia:'Referencia de prueba' } : {}) };
     const next = { ...payload, requestId:crypto.randomUUID(), numeroOrden:`LT-service-${crypto.randomUUID()}`, cliente:customer, servicio:service };
     const price = (await one('select public.quote_order($1) quote',[next])).quote;
-    assert.equal(price.delivery, service === 'domicilio' ? zone.price : 0);
+    assert.equal(price.delivery, service === 'domicilio' ? zone.price + (price.desechable ?? 0) : 0);
     const created = await one('select * from public.create_public_order($1)',[{...next,...price}]);
     const saved = await one('select service,customer,delivery,total,customer_id from public.orders where id=$1',[created.id]);
     assert.equal(saved.service,service); assert.equal(saved.delivery,price.delivery); assert.equal(saved.total,price.total); assert.ok(saved.customer_id);

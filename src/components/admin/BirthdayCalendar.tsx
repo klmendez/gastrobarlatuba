@@ -1,3 +1,4 @@
+import { guideHint } from '../guideSession';
 import { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Cake, Phone } from 'lucide-react';
 import type { FirestoreClient } from '../../services/clientService';
@@ -122,7 +123,7 @@ export default function BirthdayCalendar({ clients }: BirthdayCalendarProps) {
             return (
               <button
                 key={idx}
-                onClick={() => setSelectedKey(hasBirthday ? cell.monthDayKey : null)}
+                onClick={() => setSelectedKey(hasBirthday ? cell.monthDayKey : null)} {...guideHint(hasBirthday ? "Abre este día para ver quién cumple años." : "Navega por el calendario de cumpleaños.", 1, "cumpleaños")}
                 disabled={!hasBirthday}
                 className={[
                   'h-10 flex flex-col items-center justify-center relative text-sm transition',

@@ -1,3 +1,4 @@
+import { guideHint } from '../guideSession';
 import { Copy, Gift, Printer } from 'lucide-react';
 import GiftTicket, { type GiftTicketData } from './GiftTicket';
 import { useCallback, useEffect, useState } from 'react';
@@ -31,7 +32,7 @@ export default function GiftAdmin({cashier=false}:{cashier?:boolean}) {
        </header>
        <form onSubmit={create} className="p-4 sm:p-5">
          <div className="grid gap-4 text-sm font-medium sm:grid-cols-2 lg:grid-cols-3">
-           <label>Tipo de bono<select value={kind} onChange={e => setKind(e.target.value)} className={field}>
+           <label>Tipo de bono<select value={kind} {...guideHint("Elige si el bono es por almuerzos o por saldo en pesos.", 0)} onChange={e => setKind(e.target.value)} className={field}>
              <option value="almuerzos">Almuerzos del menú del día</option><option value="saldo">Saldo en pesos</option>
            </select></label>
            <label>{kind === 'saldo' ? 'Saldo en pesos' : 'Número de almuerzos'}
@@ -39,12 +40,12 @@ export default function GiftAdmin({cashier=false}:{cashier?:boolean}) {
            </label>
            {kind === 'almuerzos' && <label>Precio total cobrado<input required type="number" min="1" step="1" value={price} onChange={e => setPrice(e.target.value)} className={field} /></label>}
            <label>Medio de pago<select value={method} onChange={e => setMethod(e.target.value)} className={field}><option>Efectivo</option><option>Transferencia</option></select></label>
-           <label>Comprador<input required minLength={2} maxLength={100} value={buyer} onChange={e => setBuyer(e.target.value)} className={field} /></label>
+           <label>Comprador<input required minLength={2} maxLength={100} value={buyer} {...guideHint("Escribe el nombre de quien compra el bono.", 1)} onChange={e => setBuyer(e.target.value)} className={field} /></label>
            <label>Beneficiario (opcional)<input maxLength={100} value={recipient} onChange={e => setRecipient(e.target.value)} className={field} /></label>
            <label>Vencimiento (opcional)<input type="date" value={expires} onChange={e => setExpires(e.target.value)} className={field} /></label>
          </div>
          <div className="mt-5 flex flex-wrap gap-2 border-t border-[#6b2c0e]/15 pt-4">
-           <button disabled={busy} className="rounded-md bg-[#6b2c0e] px-4 py-2 text-sm font-semibold text-white hover:bg-[#542006]">Registrar bono pagado</button>
+           <button disabled={busy} {...guideHint("Registra el bono cuando hayas recibido el pago.", 2)} className="rounded-md bg-[#6b2c0e] px-4 py-2 text-sm font-semibold text-white hover:bg-[#542006]">Registrar bono pagado</button>
            {ticket && <button type="button" className={secondary} onClick={() => window.print()}><Printer size={16} /> Reimprimir {ticket.code}</button>}
          </div>
        </form>

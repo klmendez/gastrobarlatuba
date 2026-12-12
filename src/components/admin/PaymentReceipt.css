@@ -1,0 +1,8 @@
+.payment-receipt { display: none; }
+@media print {
+  body:has(.payment-receipt) > :not(.payment-receipt) { display: none !important; }
+  body:has(.payment-receipt) { margin: 0; background: white; }
+  .payment-receipt { display: block; width: 72mm; max-width: 100%; margin: auto; padding: 4mm; color: black; background: white; font: 11px/1.5 Arial, sans-serif; overflow-wrap: anywhere; }
+  .payment-receipt h1, .payment-receipt h2 { margin: 0 0 3mm; font-size: 14px; }
+  .payment-receipt p { margin: 2mm 0; }
+}

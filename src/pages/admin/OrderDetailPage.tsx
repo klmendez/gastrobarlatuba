@@ -13,6 +13,7 @@ import { isFixedPrice } from '../../data/products';
 import { OrderService } from '../../services/orderService';
 import AdminAuth from '../../components/AdminAuth';
 import AdminLayout from '../../components/admin/AdminLayout';
+import { adminSectionHref } from '../../components/admin/adminNavigation';
 import OrderPayments from '../../components/admin/OrderPayments';
 
 /* ─────────── Calculadora de cambio ─────────── */
@@ -201,7 +202,7 @@ export default function OrderDetailPage() {
   if (loading) {
     return (
       <AdminAuth>
-        <AdminLayout>
+        <AdminLayout title="Detalle del pedido">
           <div className="p-8 text-center text-gray-500">Cargando pedido...</div>
         </AdminLayout>
       </AdminAuth>
@@ -211,10 +212,10 @@ export default function OrderDetailPage() {
   if (!order) {
     return (
       <AdminAuth>
-        <AdminLayout>
+        <AdminLayout title="Detalle del pedido">
           <div className="p-8">
-            <button onClick={() => navigate('/admin')} className="flex items-center gap-2 text-gray-500 hover:text-black mb-4">
-              <ArrowLeft size={18} /> Volver
+            <button onClick={() => navigate(adminSectionHref('pedidos'))} className="admin-button mb-4">
+              <ArrowLeft size={18} /> Volver a pedidos
             </button>
             <p className="text-red-500">Pedido no encontrado</p>
           </div>
@@ -246,23 +247,21 @@ export default function OrderDetailPage() {
 
   return (
     <AdminAuth>
-      <AdminLayout>
-          <div className="max-w-4xl mx-auto p-4 md:p-8">
-            <OrderPayments orderId={order.id} total={order.total} onChanged={() => { void OrderService.getOrder(order.id).then(setOrder); }} />
-            <OrderActivity orderId={order.id} revision={order.updatedAt.toMillis()} />
-          {/* Header */}
-          <div className="flex items-center gap-3 mb-6">
-            <button
-              onClick={() => navigate('/admin')}
-              className="rounded-full p-2 text-gray-500 hover:bg-gray-100 hover:text-black"
-            >
-              <ArrowLeft size={20} />
-            </button>
-            <div>
-              <h1 className="text-xl font-semibold text-black">Detalle del Pedido</h1>
-              <p className="text-gray-500">{order.numeroOrden}</p>
+      <AdminLayout title="Detalle del pedido" context={<><p>{order.cliente.nombres || 'Cliente general'} · {order.servicio === 'local' ? `Mesa ${order.cliente.mesa ?? 'sin asignar'}` : order.servicio === 'domicilio' ? 'Domicilio' : 'Para llevar'}</p><dl><div><dt>Total del pedido</dt><dd>{cop(order.total)}</dd></div><div><dt>Cobrado</dt><dd>{cop(order.paidTotal ?? 0)}</dd></div><div><dt>Saldo pendiente</dt><dd>{cop(Math.max(0, order.total - (order.paidTotal ?? 0)))}</dd></div></dl></>}>
+          <div className="admin-order-detail">
+            <div className="admin-detail-heading">
+              <div><h2 className="text-xl font-semibold">Pedido {order.numeroOrden.slice(-6)}</h2><p className="text-xs text-gray-500">Código completo: {order.numeroOrden}</p></div>
+              <button onClick={() => navigate(adminSectionHref('pedidos'))} className="admin-button">
+                <ArrowLeft size={17} aria-hidden="true" /> Volver a pedidos
+              </button>
             </div>
-          </div>
+            <section className="order-overview">
+              <h3>Resumen del pedido</h3>
+              <p>{order.servicio === 'local' ? `Mesa ${order.cliente.mesa ?? 'sin asignar'}` : order.servicio === 'domicilio' ? 'Domicilio' : 'Para llevar'} · {order.cliente.nombres || 'Cliente general'} · {fmtDate(order.createdAt)}</p>
+              <ul>{order.items.map((item, index) => <li key={item.id || index}><span>{item.qty} × {item.product.name}</span></li>)}</ul>
+            </section>
+            <OrderPayments order={order} orderId={order.id} total={order.total} paidTotal={order.paidTotal ?? 0} cancelled={order.estado === 'cancelado'} onChanged={async () => { setOrder(await OrderService.getOrder(order.id)); }} />
+            <OrderActivity orderId={order.id} revision={order.updatedAt.toMillis()} />
 
           <div className="space-y-6">
             {/* Estado */}
@@ -274,7 +273,7 @@ export default function OrderDetailPage() {
                 <div className="flex items-center justify-between">
                   <span className="text-gray-500">Estado actual:</span>
                   <span className={`rounded-full border px-3 py-1 text-sm font-semibold ${STATUS_COLORS[order.estado]}`}>
-                    {STATUS_LABELS[order.estado]}
+                    {order.estado === 'pagado' || order.estado === 'no_pagado' ? 'Pendiente de preparación' : STATUS_LABELS[order.estado]}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">

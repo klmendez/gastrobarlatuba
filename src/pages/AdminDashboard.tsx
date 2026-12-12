@@ -1,9 +1,11 @@
+import { guideHint } from '../components/guideSession';
 import GiftAdmin from '../components/admin/GiftAdmin';
 import StaffManager from '../components/admin/StaffManager';
 import TablesBoard from '../components/admin/TablesBoard';
 import ScrollableTable from "../components/admin/ScrollableTable";
+import { LiveMusicRequestList } from "../components/MusicRequestList";
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Search, Eye, EyeOff, Edit, Trash2, MapPin, Phone, Clock, Plus, Filter, ArrowUp, ArrowDown, Download, X as XIcon
 } from 'lucide-react';
@@ -20,8 +22,8 @@ import { cop } from '../lib/format';
 import { isBirthdayToday } from '../lib/birthday';
 import { VIP_MIN_PEDIDOS, VIP_MIN_GASTADO, INACTIVE_DAYS_THRESHOLD } from '../data/constants';
 import { buildOrderQuickMessages, buildClientQuickMessages } from '../lib/whatsappTemplates';
-import AdminLayout, { type AdminSection } from '../components/admin/AdminLayout';
-import AdminHome from '../components/admin/AdminHome';
+import AdminLayout from '../components/admin/AdminLayout';
+import { adminSectionHref, getAdminSection, orderSections, type AdminSection } from '../components/admin/adminNavigation';
 import StatisticsAdmin from '../components/admin/StatisticsAdmin';
 import { bogotaStart, bogotaToday, periodDates, type AdminPeriod } from '../lib/adminPeriods';
 import InventoryAdmin from '../components/admin/InventoryAdmin';
@@ -91,10 +93,9 @@ export default function AdminDashboard() {
   const navigate = useNavigate();
   const { disabledToppingIds } = useToppingAvailability();
   const [editingOrder, setEditingOrder] = useState<(PedidoFirestore & { id: string }) | null>(null);
-  const [activeTab, setActiveTab] = useState<AdminSection>(() => {
-    const section = new URLSearchParams(window.location.search).get('seccion');
-    return section === 'pedidos' || section === 'reservas' || section === 'inventario' ? section : 'inicio';
-  });
+  const [searchParams] = useSearchParams();
+  const activeTab = getAdminSection(searchParams.get('seccion'));
+  const setActiveTab = (section: AdminSection) => navigate(adminSectionHref(section));
 
   const [products, setProducts] = useState<FirestoreProduct[]>([]);
   const [prodLoading, setProdLoading] = useState(false);
@@ -272,8 +273,8 @@ export default function AdminDashboard() {
 
   const stats = {
     total: ordersForSection.length,
-    sinPagar: ordersForSection.filter(o => o.estado === 'no_pagado').length,
-    pagado: ordersForSection.filter(o => o.estado === 'pagado').length,
+    sinPagar: ordersForSection.filter(o => (o.paidTotal ?? 0) < o.total).length,
+    pagado: ordersForSection.filter(o => (o.paidTotal ?? 0) >= o.total).length,
     preparando: ordersForSection.filter(o => o.estado === 'preparando').length,
     enCamino: ordersForSection.filter(o => o.estado === 'en_camino').length,
     entregado: ordersForSection.filter(o => o.estado === 'entregado').length,
@@ -666,6 +667,8 @@ export default function AdminDashboard() {
   };
 
   const handleStatusUpdate = async (orderId: string, newStatus: OrderStatus) => {
+    if (newStatus === 'pagado' || newStatus === 'no_pagado') return;
+    if (newStatus === 'cancelado' && !window.confirm('¿Cancelar este pedido? Los cobros registrados se conservan y las devoluciones se gestionan en el detalle.')) return;
     try {
       await OrderService.updateOrder(orderId, { estado: newStatus });
       const order = orders.find(o => o.id === orderId);
@@ -772,8 +775,8 @@ export default function AdminDashboard() {
 
   const metricItems = [
     { label: 'Total', value: stats.total },
-    { label: 'Estado: sin pagar', value: stats.sinPagar, accent: 'text-amber-600' },
-    { label: 'Estado: pagado', value: stats.pagado, accent: 'text-emerald-600' },
+    { label: 'Con saldo pendiente', value: stats.sinPagar, accent: 'text-amber-600' },
+    { label: 'Pago completo', value: stats.pagado, accent: 'text-emerald-600' },
     { label: 'Preparando', value: stats.preparando, accent: 'text-blue-600' },
     { label: 'En Camino', value: stats.enCamino, accent: 'text-violet-600' },
     { label: 'Entregado', value: stats.entregado, accent: 'text-gray-500' },
@@ -783,8 +786,11 @@ export default function AdminDashboard() {
 
   const statusKeys: (OrderStatus | 'todos')[] = ['todos', 'no_pagado', 'pagado', 'preparando', 'en_camino', 'entregado', 'cancelado'];
 
+  const isOrdersSection = activeTab.startsWith('pedidos');
+
   return (
-      <AdminLayout activeSection={activeTab} onChangeSection={setActiveTab} onExportCSV={handleExportCSV}>
+      <AdminLayout activeSection={activeTab} onExportCSV={isOrdersSection ? handleExportCSV : undefined}
+        context={isOrdersSection ? <dl>{metricItems.map(metric => <div key={metric.label}><dt>{metric.label}</dt><dd className={metric.accent}>{loading ? '…' : error ? 'No disponible' : metric.value}</dd></div>)}</dl> : activeTab === 'clientes' || activeTab === 'cumpleanos' ? <dl><div><dt>Contactos cargados</dt><dd>{clientsLoading ? '…' : clientsError ? 'No disponible' : clients.length}</dd></div></dl> : undefined}>
         {/* ====== Error banner ====== */}
         {error && (
           <div className="mb-4">
@@ -794,26 +800,21 @@ export default function AdminDashboard() {
           </div>
         )}
 
-        {activeTab.startsWith('pedidos') && (
+        {isOrdersSection && (
           <>
-            <div className="mb-5 flex flex-wrap items-end gap-3"><label className="text-xs font-semibold uppercase text-gray-600">Pedidos por<select value={orderPeriod} onChange={event => applyOrderPeriod(event.target.value as AdminPeriod | 'todos', orderDate)} className="mt-1 block border border-gray-300 bg-white px-3 py-2 text-sm font-normal normal-case"><option value="todos">Todas las fechas</option><option value="dia">Día</option><option value="semana">Semana</option><option value="mes">Mes</option></select></label>{orderPeriod !== 'todos' && <label className="text-xs font-semibold uppercase text-gray-600">Fecha de referencia<input type="date" value={orderDate} onChange={event => { if (event.target.value) applyOrderPeriod(orderPeriod, event.target.value); }} className="mt-1 block border border-gray-300 bg-white px-3 py-2 text-sm font-normal" /></label>}<p className="text-xs text-gray-500">Fecha de creación del pedido · hora de Colombia · semana desde lunes.</p></div>
-            {/* ====== Métricas ====== */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-4 mb-6">
-              {metricItems.map(m => (
-                <div key={m.label}>
-                  <div className="text-xl font-medium" style={{ color: m.accent ? undefined : '#333', lineHeight: 1.2 }}>{m.value}</div>
-                  <div className="text-xs font-medium mt-1" style={{ color: '#888', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{m.label}</div>
-                </div>
-              ))}
-            </div>
-
+            <nav className="admin-order-tabs" aria-label="Tipos de pedido">
+              {orderSections.map(section => <Link key={section.id} to={adminSectionHref(section.id)} {...guideHint("Filtra los pedidos por menú, carta o bebidas.", 0, "tipos-pedido")}
+                aria-current={activeTab === section.id ? 'page' : undefined}>{section.label}</Link>)}
+            </nav>
+            <div className="admin-order-period"><label>Pedidos por<select value={orderPeriod} onChange={event => applyOrderPeriod(event.target.value as AdminPeriod | 'todos', orderDate)}><option value="todos">Todas las fechas</option><option value="dia">Día</option><option value="semana">Semana</option><option value="mes">Mes</option></select></label>{orderPeriod !== 'todos' && <label>Fecha de referencia<input type="date" value={orderDate} onChange={event => { if (event.target.value) applyOrderPeriod(orderPeriod, event.target.value); }} /></label>}<p>Fecha de creación · hora de Colombia</p></div>
             {/* ====== Filtros ====== */}
-            <div style={{ padding: '12px 0', borderBottom: '1px solid #f0f0f0', marginBottom: '16px' }} className="flex flex-col sm:flex-row sm:items-center gap-3">
+            <div className="admin-order-search flex flex-col sm:flex-row sm:items-center gap-3">
               <div className="relative flex-1 max-w-md">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2" size={16} style={{ color: '#888' }} />
                 <input
                   type="text"
-                  placeholder="Buscar cliente, telefono o # orden..."
+                  aria-label="Buscar pedidos" {...guideHint("Busca por nombre, teléfono o número de pedido.", 2)}
+                  placeholder="Cliente, teléfono o número de pedido"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   style={{
@@ -835,6 +836,7 @@ export default function AdminDashboard() {
                 <button
                   type="button"
                   onClick={() => setFilterOpen(!filterOpen)}
+                  aria-expanded={filterOpen} {...guideHint("Filtra por estado para ver, por ejemplo, los pedidos pendientes.", 3)}
                   className="inline-flex items-center justify-center cursor-pointer"
                   style={{
                     gap: '6px',
@@ -872,7 +874,7 @@ export default function AdminDashboard() {
                       className="absolute z-50"
                       style={{
                         top: 'calc(100% + 4px)',
-                        right: 0,
+                        insetInlineStart: 0,
                         background: '#fff',
                         border: '1px solid #e0e0e0',
                         borderRadius: '4px',
@@ -945,7 +947,7 @@ export default function AdminDashboard() {
                         return (
                           <tr
                             key={order.id}
-                            onClick={() => navigate(`/admin/pedido/${order.id}`)}
+                            onClick={() => navigate(`/admin/pedido/${order.id}`)} {...guideHint("Abre el detalle para revisar este pedido y sus cobros.", 4, "abrir-pedido")}
                             className="cursor-pointer hover:bg-gray-50 transition-colors"
                             style={{ borderBottom: '1px solid #f0f0f0' }}
                           >
@@ -1019,11 +1021,12 @@ export default function AdminDashboard() {
                             {/* Estado */}
                             <td className="px-4 py-3 align-top" onClick={(e) => e.stopPropagation()}>
                               <select
-                                value={order.estado}
+                                value={order.estado} {...guideHint("Actualiza el estado de preparación o entrega de este pedido.", 6, "estado-pedido")}
                                 onChange={(e) => handleStatusUpdate(order.id, e.target.value as OrderStatus)}
                                 className={`text-xs font-semibold px-2 py-1 rounded border cursor-pointer outline-none ${colorClass}`}
                               >
-                                {(Object.keys(STATUS_LABELS) as (OrderStatus | 'todos')[]).filter(s => s !== 'todos' && (s !== 'en_camino' || order.servicio === 'domicilio' || order.estado === 'en_camino')).map(s => (
+                                {(order.estado === 'pagado' || order.estado === 'no_pagado') && <option value={order.estado}>Pendiente de preparación</option>}
+                                {(['preparando', 'en_camino', 'entregado', 'cancelado'] as OrderStatus[]).filter(s => s !== 'en_camino' || order.servicio === 'domicilio' || order.estado === 'en_camino').map(s => (
                                   <option key={s} value={s}>{STATUS_LABELS[s]}</option>
                                 ))}
                               </select>
@@ -1065,12 +1068,12 @@ export default function AdminDashboard() {
           </>
         )}
 
-        {activeTab === 'inicio' && <AdminHome onNavigate={setActiveTab} />}
         {activeTab === 'bonos' && <GiftAdmin />}
         {activeTab === 'personal' && <StaffManager />}
-        {activeTab === 'mesas' && <TablesBoard orders={laTubaOrders} onOpen={id => navigate(`/admin/pedido/${id}`)} onNew={() => setActiveTab('registrar-venta')} />}
+        {activeTab === 'mesas' && <TablesBoard onOpen={id => navigate(`/admin/pedido/${id}`)} onNew={() => setActiveTab('registrar-venta')} />}
         {activeTab === 'inventario' && <InventoryAdmin />}
         {activeTab === 'reservas' && <ReservationsAdmin />}
+        {activeTab === 'musica' && <LiveMusicRequestList />}
         {activeTab === 'registrar-venta' && <RegisterSale />}
         {activeTab === 'menu-dia' && <DailyMenuAdmin />}
         {activeTab === 'carta-bebidas' && <CatalogAdmin key="carta" />}
@@ -1088,7 +1091,7 @@ export default function AdminDashboard() {
                   <input
                     type="text"
                     placeholder="Buscar por nombre o teléfono..."
-                    value={clientSearchTerm}
+                    value={clientSearchTerm} {...guideHint("Busca clientes por nombre o número de celular.", 0)}
                     onChange={(e) => setClientSearchTerm(e.target.value)}
                     className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-lg text-sm outline-none focus:border-gray-400 focus:ring-2 focus:ring-gray-200"
                   />
@@ -1110,7 +1113,7 @@ export default function AdminDashboard() {
                 ] as const).map(opt => (
                   <button
                     key={opt.value}
-                    onClick={() => setClientFilter(opt.value)}
+                    onClick={() => setClientFilter(opt.value)} {...guideHint("Filtra clientes VIP o que llevan tiempo sin pedir.", 1, "filtro-cliente")}
                     className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
                       clientFilter === opt.value ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                     }`}
@@ -1833,7 +1836,7 @@ export default function AdminDashboard() {
                   <div>
                     <label className="block text-xs font-medium text-gray-500 mb-1">Nombre *</label>
                     <input
-                      value={promoForm.nombre}
+                      value={promoForm.nombre} {...guideHint("Escribe un nombre para identificar la promoción.", 0)}
                       onChange={e => setPromoForm({ ...promoForm, nombre: e.target.value })}
                       className="w-full border border-gray-200 rounded px-3 py-2 text-sm outline-none focus:border-gray-400"
                       placeholder="Ej: 2x1 en bebidas"
@@ -1842,7 +1845,7 @@ export default function AdminDashboard() {
                   <div>
                     <label className="block text-xs font-medium text-gray-500 mb-1">Tipo *</label>
                     <select
-                      value={promoForm.tipo}
+                      value={promoForm.tipo} {...guideHint("Elige cómo se aplicará el descuento.", 1)}
                       onChange={e => setPromoForm({ ...promoForm, tipo: e.target.value as PromotionType })}
                       className="w-full border border-gray-200 rounded px-3 py-2 text-sm outline-none focus:border-gray-400"
                     >
@@ -1882,7 +1885,7 @@ export default function AdminDashboard() {
                 <div>
                   <label className="block text-xs font-medium text-gray-500 mb-1">Código de cupón (opcional)</label>
                   <input
-                    value={promoForm.codigo}
+                    value={promoForm.codigo} {...guideHint("Escribe un código si el cliente debe ingresarlo.", 2)}
                     onChange={e => setPromoForm({ ...promoForm, codigo: e.target.value.toUpperCase() })}
                     className="w-full border border-gray-200 rounded px-3 py-2 text-sm font-mono uppercase outline-none focus:border-gray-400"
                     placeholder="Ej: LATUBA10"

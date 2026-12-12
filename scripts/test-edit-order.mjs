@@ -43,7 +43,7 @@ try {
   assert.equal((await one('select order_count from public.contacts where id=$1', [edited.customer_id])).order_count, 1);
 
   await one("select public.record_order_payment($1,$2,'Efectivo',$3,'Prueba')", [created.id, editedTotal, crypto.randomUUID()]);
-  assert.equal((await one('select status from public.orders where id=$1', [created.id])).status, 'pagado');
+  assert.equal((await one('select status from public.orders where id=$1', [created.id])).status, 'no_pagado');
   await client.query('savepoint invalid_edit');
   await assert.rejects(client.query('update public.orders set total=$2 where id=$1', [created.id, editedTotal - 1]), /orders_paid_total_within_total/);
   await client.query('rollback to savepoint invalid_edit');

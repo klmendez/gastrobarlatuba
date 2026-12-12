@@ -1,3 +1,4 @@
+import { guideHint } from '../guideSession';
 import { useEffect, useRef, useState } from "react";
 import { Download, Image as ImageIcon, Plus, Save, Share2, Trash2, X } from "lucide-react";
 import { DailyMenuService, EMPTY_DAILY_MENU, todayInBogota, type DailyMenuConfig, type DailyMenuSpecial } from "../../services/dailyMenuService";
@@ -43,7 +44,7 @@ export default function DailyMenuAdmin() {
     if (!poster) return;
     const file = new File([poster.image], poster.filename, { type: "image/png" });
     if (!navigator.share || !navigator.canShare?.({ files: [file] })) {
-      setMessage("Este dispositivo no permite compartir im?genes desde el navegador. Descarga la imagen para subirla desde la aplicaci?n.");
+      setMessage("Este dispositivo no permite compartir im?genes desde el navegador. Descarga la imagen para subirla desde la aplicación.");
       return;
     }
     try {
@@ -71,7 +72,7 @@ export default function DailyMenuAdmin() {
   return <div className="daily-layout">
     <form onSubmit={save} className="daily-editor">
       <div className="daily-fields">
-        <label>Fecha<input type="date" required value={menu.scheduledDate} onChange={(e) => setMenu({ ...menu, scheduledDate: e.target.value })} /></label>
+        <label>Fecha<input type="date" required value={menu.scheduledDate} {...guideHint("Selecciona la fecha en que se ofrecerá el menú.", 1)} onChange={(e) => setMenu({ ...menu, scheduledDate: e.target.value })} /></label>
         <label>Precio corriente<input type="number" min="0" step="500" required value={menu.price || ""} onChange={(e) => setMenu({ ...menu, price: Number(e.target.value) })} /></label>
         <label>Título<input value={menu.title} onChange={(e) => setMenu({ ...menu, title: e.target.value })} /></label>
         <label>Encabezado<input value={menu.dateLabel} onChange={(e) => setMenu({ ...menu, dateLabel: e.target.value })} placeholder="Menú del viernes" /></label>
@@ -88,14 +89,14 @@ export default function DailyMenuAdmin() {
           </div>)}
         </section>
       </div>
-      <label className="daily-publish"><input type="checkbox" checked={menu.active} onChange={(e) => setMenu({ ...menu, active: e.target.checked })} /> Publicar en la fecha programada</label>
+      <label className="daily-publish"><input type="checkbox" checked={menu.active} {...guideHint("Activa esta opción para publicar el menú en su fecha.", 3)} onChange={(e) => setMenu({ ...menu, active: e.target.checked })} /> Publicar en la fecha programada</label>
       {message && <p role="status" className="daily-hint">{message}</p>}
-      <div className="daily-actions"><button type="submit" disabled={saving || menu.price <= 0} className="bg-[#793713] px-4 py-2 text-sm font-semibold text-white"><Save size={15} /> {saving ? "Guardando..." : "Guardar menú"}</button><button type="button" disabled={!menu.id || generating || saving} onClick={() => void generatePoster()} className="border border-[#793713]/35 px-4 py-2 text-sm disabled:opacity-40"><ImageIcon size={15} /> {generating ? 'Generando…' : 'Generar imagen'}</button>{menu.id && <button type="button" onClick={remove}><Trash2 size={15} /> Eliminar</button>}</div>
+      <div className="daily-actions"><button type="submit" disabled={saving || menu.price <= 0} {...guideHint("Guarda el menú de la fecha seleccionada.", 4)} className="bg-[#793713] px-4 py-2 text-sm font-semibold text-white"><Save size={15} /> {saving ? "Guardando..." : "Guardar menú"}</button><button type="button" disabled={!menu.id || generating || saving} {...guideHint("Genera una imagen del menú guardado para compartir.", 5)} onClick={() => void generatePoster()} className="border border-[#793713]/35 px-4 py-2 text-sm disabled:opacity-40"><ImageIcon size={15} /> {generating ? 'Generando…' : 'Generar imagen'}</button>{menu.id && <button type="button" onClick={remove}><Trash2 size={15} /> Eliminar</button>}</div>
       <p className="daily-hint">La imagen usa el menú guardado. Guarda los cambios antes de generarla.</p>
     </form>
-    <aside className="daily-list"><div className="daily-list-heading"><strong>Menús programados</strong><button type="button" onClick={() => { setMenu(fresh()); setMessage(""); }}>+ Nuevo</button></div>
+    <aside className="daily-list"><div className="daily-list-heading"><strong>Menús programados</strong><button type="button" onClick={() => { setMenu(fresh()); setMessage(""); }} {...guideHint("Aquí empiezas a preparar un menú nuevo.", 0)}>+ Nuevo</button></div>
       {menus.length === 0 && <p className="daily-hint">Aún no hay menús programados.</p>}
-      {menus.map((item) => <button key={item.id} type="button" onClick={() => { setMenu(item); setMessage(""); }} className={`daily-list-item ${menu.id === item.id ? "is-selected" : ""}`}><b>{item.dateLabel}</b><span>{item.scheduledDate} · {cop(item.price)} · {item.active ? "Activo" : "Oculto"}</span></button>)}
+      {menus.map((item) => <button key={item.id} {...guideHint("Abre un menú programado para revisarlo o editarlo.", 6, "menu-guardado")} type="button" onClick={() => { setMenu(item); setMessage(""); }} className={`daily-list-item ${menu.id === item.id ? "is-selected" : ""}`}><b>{item.dateLabel}</b><span>{item.scheduledDate} · {cop(item.price)} · {item.active ? "Activo" : "Oculto"}</span></button>)}
     </aside>
     {poster && <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/60 p-3" role="dialog" aria-modal="true" aria-labelledby="poster-title"><div className="flex max-h-[90dvh] w-full max-w-xl flex-col bg-[#fff8e8] p-4"><div className="flex items-center justify-between gap-3"><div><h2 id="poster-title" className="font-serif text-xl">Imagen del menú</h2><p className="text-xs text-[#806958]">Menú guardado para {poster.date}</p></div><button type="button" onClick={() => { posterUrls.current.forEach(url => URL.revokeObjectURL(url)); posterUrls.current = []; setPosters([]); }} aria-label="Cerrar imagen" className="p-2"><X size={20} /></button></div><div className="my-4 min-h-0 flex-1 overflow-y-auto"><div className="mb-3 grid grid-cols-3 gap-2">{posters.map(item => <button key={item.style} type="button" onClick={() => setSelectedPosterStyle(item.style)} aria-pressed={poster?.style === item.style} className={`border p-1 text-xs font-semibold ${poster?.style === item.style ? "border-[#793713] ring-2 ring-[#793713]" : "border-[#d9c6ad]"}`}><img src={item.url} alt={`Dise?o ${item.label}`} className="mb-1 h-32 w-full object-cover object-top" />{item.label}</button>)}</div><img src={poster.url} alt={`Imagen generada del men? para ${poster.date}`} className="mx-auto h-auto max-w-full" /></div><div className="mb-3 flex flex-wrap gap-2"><button type="button" onClick={() => void sharePoster()} className="inline-flex min-h-11 items-center gap-2 border border-[#793713] px-4 py-2 text-sm"><Share2 size={17} /> Compartir imagen</button><a href="https://business.facebook.com/latest/composer" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center border border-[#793713] px-4 py-2 text-sm">Abrir Meta Business Suite</a></div>{message && <p role="status" className="mb-3 text-sm">{message}</p>}<p className="mb-3 text-xs">Para programar la historia, descarga la imagen y s?bela en Meta Business Suite. Compartir no programa ni publica autom?ticamente.</p><a href={poster.url} download={poster.filename} className="inline-flex min-h-11 items-center justify-center gap-2 bg-[#793713] px-4 py-3 text-sm font-semibold text-white"><Download size={17} /> Descargar imagen PNG</a></div></div>}
   </div>;

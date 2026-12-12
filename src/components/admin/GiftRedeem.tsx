@@ -1,3 +1,4 @@
+import { guideHint } from '../guideSession';
 import { Gift } from 'lucide-react';
 import { useState } from 'react';
 import { supabase } from '../../lib/supabase';
@@ -13,7 +14,7 @@ export default function GiftRedeem({orderId,onChanged}:{orderId:string;onChanged
      <h3 className="flex items-center gap-2 font-semibold"><Gift size={18} aria-hidden="true" /> Canjear bono de regalo</h3>
      <div className="mt-3 flex flex-wrap items-end gap-2">
        <label className="min-w-0 flex-1 text-sm">Código del bono
-         <input autoCapitalize="characters" spellCheck={false} value={code} onChange={e => { setCode(e.target.value.toUpperCase()); setVoucher(null); setMessage(''); }} className="mt-1 block w-full border border-[#6b2c0e]/25 bg-[#fffdf7] px-3 py-2 font-mono" />
+         <input autoCapitalize="characters" {...guideHint("Escribe el código del bono para consultar su saldo.", 0)} spellCheck={false} value={code} onChange={e => { setCode(e.target.value.toUpperCase()); setVoucher(null); setMessage(''); }} className="mt-1 block w-full border border-[#6b2c0e]/25 bg-[#fffdf7] px-3 py-2 font-mono" />
        </label>
        <button type="button" disabled={busy || !code.trim()} onClick={() => void lookup()} className="border border-[#6b2c0e]/25 px-3 py-2 text-sm font-medium hover:bg-[#f3dfbd] disabled:opacity-50">Buscar bono</button>
      </div>

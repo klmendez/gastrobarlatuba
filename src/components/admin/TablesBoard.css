@@ -1,0 +1,24 @@
+.tables-board { max-width: 85rem; }
+.tables-toolbar, .tables-section-heading, .table-group-heading { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.tables-toolbar { flex-wrap: wrap; padding-bottom: .8rem; border-bottom: 1px solid var(--admin-line); }
+.tables-toolbar p, .tables-section-heading span { color: var(--admin-muted); font-size: .85rem; }
+.tables-section-heading { margin: 1rem 0 .55rem; }
+.tables-section-heading h2 { font-size: 1.05rem; font-weight: 600; }
+.tables-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); align-items: start; gap: .65rem; }
+.table-group { min-width: 0; border: 1px solid var(--admin-line); border-radius: .5rem; background: #fffdf8; }
+.table-group.has-orders { border-color: #c6a487; }
+.table-group-heading { min-height: 3.15rem; padding: .55rem .75rem; }
+.table-group-heading h3 { display: flex; align-items: center; gap: .45rem; font-size: .9rem; font-weight: 600; }
+.table-group-heading h3 svg { color: var(--admin-accent); }
+.table-group-heading > span { color: var(--admin-muted); font-size: .75rem; text-align: right; }
+.table-account { display: flex; width: 100%; align-items: center; gap: .5rem; padding: .6rem .75rem; border-top: 1px solid var(--admin-line); text-align: left; }
+.table-account:hover { background: #f8efe6; }
+.table-account-main { flex: 1; min-width: 0; }
+.table-account-main strong, .table-account-main span, .table-account-values span, .table-account-values strong, .table-account-values small { display: block; }
+.table-account-main strong, .table-account-values strong { color: var(--admin-brown); font-size: .8rem; }
+.table-account-main span, .table-account-values span, .table-account-values small { color: var(--admin-muted); font-size: .75rem; }
+.table-account-main span { overflow-wrap: anywhere; }
+.table-account-values { text-align: right; }
+.table-account > svg { flex: none; color: var(--admin-accent); }
+.tables-message { padding: 1.25rem 0; font-size: .9rem; }
+@media (max-width: 639px) { .tables-grid { grid-template-columns: 1fr; } .tables-toolbar .admin-button { min-height: 2.75rem; } }

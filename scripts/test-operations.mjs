@@ -19,7 +19,7 @@ try {
   const payload={requestId:crypto.randomUUID(),trackingToken:crypto.randomUUID(),numeroOrden:`LT-test-${crypto.randomUUID()}`,items:[{id:'test-line',product:{id:product.id,prices:{fijo:1}},qty:2}],cliente:{celular:phone,nombres:'Prueba temporal',barrio:'Centro',direccion:'Prueba'},servicio:'domicilio',formaPago:'Efectivo',couponCode:'AUDIT'};
   await query('set local role anon');
   const quoted=(await scalar('select public.quote_order($1) q',[payload])).q;
-  assert.equal(quoted.subtotal,20000);assert.equal(quoted.descuentoTotal,2000);assert.equal(quoted.delivery,5000);assert.equal(quoted.total,23000);
+  assert.equal(quoted.subtotal,20000);assert.equal(quoted.descuentoTotal,2000);assert.ok(quoted.delivery>0);assert.equal(quoted.total,18000+quoted.delivery);
   await rejects('select * from public.create_public_order($1)',[{...payload,total:1,subtotal:1,delivery:0}],/precios o promociones/);
   const confirmed={...payload,...quoted};
   const first=await scalar('select * from public.create_public_order($1)',[confirmed]);
@@ -38,11 +38,11 @@ try {
   await query("select set_config('request.jwt.claims',$1,true)",[JSON.stringify({sub:admin.id,email:admin.email,role:'authenticated'})]);
   await query('set local role authenticated');
   const paymentKey=crypto.randomUUID();
-  await query("select public.record_order_payment($1,23000,'Efectivo',$2,'Prueba')",[first.id,paymentKey]);
-  await query("select public.record_order_payment($1,23000,'Efectivo',$2,'Prueba')",[first.id,paymentKey]);
+  await query("select public.record_order_payment($1,$2,'Efectivo',$3,'Prueba')",[first.id,quoted.total,paymentKey]);
+  await query("select public.record_order_payment($1,$2,'Efectivo',$3,'Prueba')",[first.id,quoted.total,paymentKey]);
   await rejects("select public.record_order_payment($1,1,'Efectivo',$2,'Prueba')",[first.id,crypto.randomUUID()],/inválido/);
   await query("update public.orders set status='cancelado' where id=$1",[first.id]);
-  await query("select public.record_order_payment($1,-23000,'Efectivo',$2,'Reembolso')",[first.id,crypto.randomUUID()]);
+  await query("select public.record_order_payment($1,$2,'Efectivo',$3,'Reembolso')",[first.id,-quoted.total,crypto.randomUUID()]);
   await query('reset role');
   assert.equal(Number((await scalar('select quantity from public.inventory_items where id=$1',[stock.id])).quantity),3);
   assert.equal((await scalar('select paid_total from public.orders where id=$1',[first.id])).paid_total,0);

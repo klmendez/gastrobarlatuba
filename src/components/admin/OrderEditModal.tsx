@@ -135,7 +135,6 @@ export default function OrderEditModal({ order, onClose, onSave }: Props) {
         promociones: promotions, notaAdmin: adminNote,
         cliente: { direccion: address.trim(), barrio: barrio?.name || '', ...(birthdayDiscount ? { cedula: verifiedDocument.trim() } : {}) },
       };
-      if (latest.estado === 'pagado' && total > (latest.paidTotal ?? 0)) update.estado = 'no_pagado';
       await OrderService.updateOrder(order.id, update);
       onSave(); onClose();
     } catch (cause) {

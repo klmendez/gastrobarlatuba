@@ -15,7 +15,7 @@ export class WhatsAppNotificationService {
       `${index + 1}. x${item.qty} ${item.product.name}${item.version ? ` (${item.version})` : ''}${item.size ? ` - ${item.size}` : ''}`
     ).join('\n');
 
-    return `🔔 *NUEVO PEDIDO* 🔔\n\n📋 *Orden:* ${order.numeroOrden}\n👤 *Cliente:* ${order.cliente.nombres}\n📱 *Teléfono:* ${order.cliente.celular}\n\n🛍️ *Productos:*\n${items}\n\n💰 *Total:* ${cop(order.total)}\n💳 *Pago:* ${order.formaPago}\n🚚 *Servicio:* ${order.servicio === 'domicilio' ? 'Domicilio' : 'Para llevar'}\n\n${order.servicio === 'domicilio' ? `📍 *Dirección:*\n${order.cliente.direccion}` : ''}\n\n⚡ *Estado:* ${order.estado === 'no_pagado' ? 'Pendiente de pago' : 'Pagado'}\n\n🌶️ ¡Nuevo La Tuba Gastrobar!`;
+    return `🔔 *NUEVO PEDIDO* 🔔\n\n📋 *Orden:* ${order.numeroOrden}\n👤 *Cliente:* ${order.cliente.nombres}\n📱 *Teléfono:* ${order.cliente.celular}\n\n🛍️ *Productos:*\n${items}\n\n💰 *Total:* ${cop(order.total)}\n💳 *Pago:* ${order.formaPago}\n🚚 *Servicio:* ${order.servicio === 'domicilio' ? 'Domicilio' : 'Para llevar'}\n\n${order.servicio === 'domicilio' ? `📍 *Dirección:*\n${order.cliente.direccion}` : ''}\n\n⚡ *Estado:* ${(order.paidTotal ?? 0) >= order.total ? 'Pagado' : (order.paidTotal ?? 0) > 0 ? 'Pago parcial' : 'Pendiente de pago'}\n\n🌶️ ¡Nuevo La Tuba Gastrobar!`;
   };
 
   // Enviar notificación al cliente sobre cambio de estado

@@ -1,3 +1,4 @@
+import { guideHint } from '../guideSession';
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { RotateCcw, Volume2 } from "lucide-react";
@@ -227,7 +228,7 @@ export default function BrebNotices({ showHistory }: { showHistory: boolean }) {
     <div role="status" className="mb-3 rounded-lg bg-[#f2e5d7] p-3 text-sm text-[#542006]">
       <p className="font-semibold">{showHistory ? "Último aviso Bre-B" : "Nuevo aviso Bre-B"} · $ {money.format(notice.amount)}</p>
       <p className="break-words">Envió el dinero: <strong>{notice.payer}</strong></p>
-      {!showHistory && <Link className={`${button} mt-2`} reloadDocument to="/admin?seccion=breb">Ver historial</Link>}
+      {!showHistory && <Link className={`${button} mt-2`} to="/admin?seccion=breb">Ver historial</Link>}
     </div>
   );
   const audioAction = voiceEnabled && canSpeak && (retryNotice || !voiceReady) && (
@@ -243,7 +244,7 @@ export default function BrebNotices({ showHistory }: { showHistory: boolean }) {
       <div className="min-w-0 space-y-2">
         <div className="flex flex-wrap gap-2">
           {audioAction}
-          <button type="button" disabled={!canSpeak} aria-pressed={voiceEnabled} className={button} onClick={() => {
+          <button type="button" disabled={!canSpeak} aria-pressed={voiceEnabled} {...guideHint("Activa o desactiva la lectura de transferencias en este equipo.", 1)} className={button} onClick={() => {
             setAudioError("");
             const enabled = !voiceEnabled;
             setVoiceEnabled(enabled);
@@ -258,7 +259,7 @@ export default function BrebNotices({ showHistory }: { showHistory: boolean }) {
     </div>
     {(!canSpeak || audioError || sourceError) && <p role="status">{sourceError || audioError || "Este navegador no tiene lectura en voz alta."}</p>}
     <div role="group" aria-label="Filtrar comprobantes por fecha" className="flex flex-wrap gap-2">
-      {periods.map(option => <button key={option} type="button" aria-pressed={option === period}
+      {periods.map(option => <button key={option} type="button" {...guideHint("Filtra los avisos de transferencia por fecha.", 0, "fecha-aviso")} aria-pressed={option === period}
         onClick={() => { if (option !== period) { setLoading(true); setPeriod(option); setPrevious([]); } }}
         className={`${button} ${option === period ? "ring-2 ring-[#743c20] ring-offset-2" : ""}`}>{option}</button>)}
     </div>

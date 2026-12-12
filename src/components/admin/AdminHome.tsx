@@ -1,23 +1,32 @@
-import { BarChart3, Boxes, CalendarDays, ClipboardList, PlusCircle, Tag, Users, UtensilsCrossed, BookOpen } from "lucide-react";
-import type { AdminSection } from "./AdminLayout";
+import { ArrowRight } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { adminGroups, adminPages, adminSectionHref } from './adminNavigation';
+import { guideHint } from '../guideSession';
 
-const links = [
-  { id: "pedidos", title: "Pedidos", description: "Consulta y actualiza los pedidos por tipo y estado.", icon: ClipboardList },
-  { id: "registrar-venta", title: "Registrar venta", description: "Registra lo vendido directamente en el gastrobar.", icon: PlusCircle },
-  { id: "menu-dia", title: "Menú del día", description: "Organiza y programa las opciones de cada fecha.", icon: UtensilsCrossed },
-  { id: "reservas", title: "Reservas", description: "Revisa solicitudes y asigna mesas.", icon: CalendarDays },
-  { id: "carta-bebidas", title: "Carta y bebidas", description: "Administra productos, precios, imágenes y categorías.", icon: BookOpen },
-  { id: "productos", title: "Productos", description: "Gestiona los productos propios de La Tuba.", icon: BookOpen },
-  { id: "inventario", title: "Inventario", description: "Controla existencias y registra entradas y salidas.", icon: Boxes },
-  { id: "clientes", title: "Clientes", description: "Consulta las personas que ya realizaron pedidos.", icon: Users },
-  { id: "cumpleanos", title: "Cumpleaños", description: "Revisa las fechas de cumpleaños de tus clientes.", icon: CalendarDays },
-  { id: "promociones", title: "Promociones", description: "Configura descuentos, cupones y vigencias.", icon: Tag },
-  { id: "estadisticas", title: "Estadísticas", description: "Consulta los resultados de La Tuba.", icon: BarChart3 },
-] satisfies { id: AdminSection; title: string; description: string; icon: typeof Boxes }[];
-
-export default function AdminHome({ onNavigate }: { onNavigate: (section: AdminSection) => void }) {
-  return <div className="admin-welcome">
-    <div className="admin-welcome-intro"><p>LA TUBA GASTROBAR</p><h2>Bienvenida a tu espacio</h2><span>Elige una sección para empezar a gestionar el gastrobar.</span></div>
-    <div className="admin-welcome-links">{links.map(({ id, title, description, icon: Icon }) => <button key={id} type="button" onClick={() => onNavigate(id)} className="admin-welcome-link"><span className="admin-welcome-icon"><Icon size={22} /></span><span><strong>{title}</strong><small>{description}</small></span><span className="admin-welcome-arrow" aria-hidden="true">↗</span></button>)}</div>
-  </div>;
+export default function AdminHome() {
+  return (
+    <div className="admin-home">
+      <div className="admin-home-directory">
+        {[0, 1].map(column => <div className="admin-home-column" key={column}>
+        {adminGroups.map((group, index) => index % 2 === column && (
+          <section key={group.label} aria-labelledby={`admin-home-${index}`}>
+            <h3 id={`admin-home-${index}`}>{group.label}</h3>
+            <ul>
+              {group.sections.map((id, position) => {
+                const { label, description, icon: Icon } = adminPages[id];
+                return <li key={id}>
+                  <Link to={adminSectionHref(id)} className="admin-home-link" {...guideHint(description, index * 10 + position, id)}>
+                    <span className="admin-home-icon"><Icon size={20} aria-hidden="true" /></span>
+                    <span><strong>{label}</strong><span>{description}</span></span>
+                    <ArrowRight size={17} className="admin-home-arrow" aria-hidden="true" />
+                  </Link>
+                </li>;
+              })}
+            </ul>
+          </section>
+        ))}
+        </div>)}
+      </div>
+    </div>
+  );
 }

@@ -62,7 +62,7 @@ export class OrderService {
     const pageSize = 500;
     for (let offset = 0; ; offset += pageSize) {
       let query = db().from('orders').select('*').eq('business', 'la_tuba').order('created_at', { ascending: false }).order('id', { ascending: false }).range(offset, offset + pageSize - 1);
-      if (filters.estado && filters.estado !== 'todos') query = query.eq('status', filters.estado);
+      if (filters.estado && !['todos', 'pagado', 'no_pagado'].includes(filters.estado)) query = query.eq('status', filters.estado);
       if (filters.fechaDesde) query = query.gte('created_at', filters.fechaDesde.toISOString());
       if (filters.fechaHasta) { const end = new Date(filters.fechaHasta); end.setHours(23, 59, 59, 999); query = query.lte('created_at', end.toISOString()); }
       if (filters.fechaHastaExclusiva) query = query.lt('created_at', filters.fechaHastaExclusiva.toISOString());
@@ -72,7 +72,11 @@ export class OrderService {
       if (!data || data.length < pageSize) break;
     }
     const term = filters.busqueda?.toLowerCase().trim();
-    return rows.map(mapOrder).filter(order => !term || [order.numeroOrden, order.cliente?.nombres, order.cliente?.celular].some(value => value?.toLowerCase().includes(term)));
+    return rows.map(mapOrder).filter(order => {
+      const paid = order.paidTotal ?? 0;
+      const matchesPayment = filters.estado === 'pagado' ? paid >= order.total : filters.estado === 'no_pagado' ? paid < order.total : true;
+      return matchesPayment && (!term || [order.numeroOrden, order.cliente?.nombres, order.cliente?.celular].some(value => value?.toLowerCase().includes(term)));
+    });
   }
   static async updateOrder(id: string, updates: OrderUpdate): Promise<void> {
     const current = await this.getOrder(id);

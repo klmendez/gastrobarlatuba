@@ -51,7 +51,7 @@ try {
   assert.equal(retry.id, partial.id);
   assert.deepEqual(await getPending(), { customer_id: contact.id, status: 'no_pagado', paid_total: 10000, total: 25000, payment_method: 'Transferencia' });
   await one("select public.record_order_payment($1,15000,'Efectivo',$2,'Saldo en caja')", [pending.id, crypto.randomUUID()]);
-  assert.deepEqual(await getPending(), { customer_id: contact.id, status: 'pagado', paid_total: 25000, total: 25000, payment_method: 'Efectivo' });
+  assert.deepEqual(await getPending(), { customer_id: contact.id, status: 'no_pagado', paid_total: 25000, total: 25000, payment_method: 'Efectivo' });
   await one("select public.record_order_payment($1,-5000,'Efectivo',$2,'Devolución en caja')", [pending.id, crypto.randomUUID()]);
   assert.equal((await getPending()).status, 'no_pagado');
   assert.equal((await getPending()).paid_total, 20000);

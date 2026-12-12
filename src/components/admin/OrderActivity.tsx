@@ -15,6 +15,6 @@ export default function OrderActivity({ orderId, revision }: { orderId: string; 
   return <section className="my-4"><h3 className="mb-2 font-semibold">Historial del pedido</h3>
     {error && <p role="alert">{error}</p>}
     {!entries.length && !error && <p className="text-sm">Sin actividad registrada.</p>}
-    <ol className="divide-y">{entries.map(entry => <li key={entry.id} className="py-2 text-sm"><strong>{entry.event}</strong><br/>{entry.actor} · {new Date(entry.created_at).toLocaleString('es-CO', { timeZone: 'America/Bogota' })}</li>)}</ol>
+    <ol className="order-timeline">{entries.map(entry => <li key={entry.id}><strong>{entry.event}</strong><span>{entry.actor} · {new Date(entry.created_at).toLocaleString('es-CO', { timeZone: 'America/Bogota' })}</span></li>)}</ol>
   </section>;
 }

@@ -11,7 +11,19 @@ alter table public.admin_emails enable row level security;
 revoke all on public.admin_emails from anon, authenticated;
 create or replace function public.is_la_tuba_admin()
 returns boolean language sql stable security definer set search_path = public
-as $$ select auth.uid() is not null and exists (select 1 from public.admin_emails where email = lower(auth.jwt()->>'email')) $$;
+as $$
+  select auth.uid() is not null
+    and exists (
+      select 1 from public.admin_emails where email = lower(auth.jwt()->>'email')
+    )
+    and (
+      auth.jwt()->>'session_id' is null
+      or exists (
+        select 1 from auth.sessions
+        where id::text = auth.jwt()->>'session_id' and user_id = auth.uid()
+      )
+    )
+$$;
 revoke all on function public.is_la_tuba_admin() from public;
 grant execute on function public.is_la_tuba_admin() to anon, authenticated;
 
