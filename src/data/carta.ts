@@ -32,6 +32,9 @@ export const CARTA: CartaCategory[] = [
     product("Croquetas de papachina", "$15.000", "Papachina, un tubérculo tradicional de las cocinas del Pacífico. Acompañado con: Salsa tártara y limón.", arroz),
     product("Tostones de plátano verde", "$15.000", "Bocados de plátano verde, crocantes y recién preparados.", otros),
     product("Carantanta con hogao", "$10.000", "Carantanta tradicional del Cauca, acompañada de un delicioso hogao artesanal de la Tuba.", ceviche),
+    menuItem("Empanada de carne", "$3.500", "Empanada frita rellena de carne. Precio por unidad."),
+    menuItem("Empanada de pollo", "$3.500", "Empanada frita rellena de pollo. Precio por unidad."),
+    menuItem("Empanada de camarón", "$5.000", "Empanada frita rellena de camarón. Precio por unidad."),
   ]},
   { id: "ceviches", name: "Ceviches y cócteles", description: "Frescos, cítricos y con todo el sabor del Pacífico.", products: [
     product("Ceviche de camarón", "$30.000", "Camarones frescos bañados en una mezcla cítrica, con el sabor del mar en cada bocado. Acompañado con: Patacones o galletas saladas", ceviche),
@@ -88,10 +91,7 @@ export const CARTA: CartaCategory[] = [
     menuItem("Gran Picada La Tuba · Para 2 personas", "$75.000", granPicada),
     menuItem("Gran Picada La Tuba · Para 4 a 6 personas", "$180.000", granPicada),
   ]},
-  { id: "fritos", name: "Fritos", description: "Empanadas, papas rellenas y otros fritos.", products: [
-    menuItem("Empanada de carne", "$3.500", "Empanada frita rellena de carne. Precio por unidad."),
-    menuItem("Empanada de pollo", "$3.500", "Empanada frita rellena de pollo. Precio por unidad."),
-    menuItem("Empanada de camarón", "$5.000", "Empanada frita rellena de camarón. Precio por unidad."),
+  { id: "fritos", name: "Fritos", description: "Papas rellenas, chorizo y otros fritos.", products: [
     menuItem("Papa aborrajada", "$4.000", "Papa aborrajada, frita y dorada."),
     menuItem("Chorizo santarrosano", "$6.000", "Chorizo santarrosano acompañado de papa criolla y arepa."),
     menuItem("Porción de bofe con papa criolla", "$8.000", "Porción de bofe acompañada de papa criolla."),
