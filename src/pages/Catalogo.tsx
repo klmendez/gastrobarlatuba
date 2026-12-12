@@ -84,7 +84,7 @@ export default function Catalogo({ embedded = false, showHeader = true, productT
                 </div>
                 <div className="min-w-0">
                   <h3 className="text-base font-semibold leading-snug text-rojo-dark">{item.name}</h3>
-                  <p className="mt-1 line-clamp-2 text-sm leading-snug text-stone-600">{item.description}</p>
+                  <p className={`mt-1 text-sm leading-snug text-stone-600 ${category.id.startsWith("carta-") || category.id === "bebida-cocteles" ? "whitespace-pre-line" : "line-clamp-2"}`}>{item.description}</p>
                   <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                     <span className="text-base font-semibold tabular-nums text-rojo">{item.category === "frutafresh" && isFixedPrice(item.prices) ? cop(item.prices.fijo) : ""}</span>
                     {fixed ? count > 0 ? <div className="flex items-center rounded-full border border-rojo/25">
