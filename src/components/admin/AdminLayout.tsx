@@ -1,3 +1,4 @@
+import BrebNotices from "./BrebNotices";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Landmark, BarChart3, Boxes, Calendar, ChevronDown, ChevronLeft, ChevronRight, Download, Gift, Home, LogOut, Menu, Package, PartyPopper, PlusCircle, Tag, Users, Utensils, X } from "lucide-react";
@@ -84,7 +85,7 @@ export default function AdminLayout({ activeSection = "pedidos", onChangeSection
         <div className="flex items-center gap-3"><button type="button" onClick={() => setOpen(true)} aria-expanded={open} aria-controls="admin-sidebar" className="border border-[#6b2c0e]/25 p-2 text-[#542006] lg:hidden" aria-label="Abrir navegación"><Menu size={19} /></button><div><p className="text-[9px] font-semibold uppercase tracking-[0.24em] text-[#a06843]">Panel administrativo</p><h1 className="font-serif text-xl text-[#542006]">{titles[activeSection] || "Administración"}</h1></div></div>
         <div className="flex items-center gap-2"><AdminNotifications onNavigate={onChangeSection} />{onExportCSV && <button type="button" aria-label="Exportar pedidos" onClick={onExportCSV} className="inline-flex items-center gap-2 border border-[#6b2c0e]/25 bg-transparent px-3 py-2 text-xs font-semibold text-[#542006] hover:bg-[#f3dfbd]"><Download size={15} /><span className="hidden sm:inline">Exportar</span></button>}<span className="hidden max-w-48 truncate text-xs text-[#806958] md:block">{userEmail}</span></div>
       </header>
-      <main className="admin-content p-3 sm:p-5 lg:p-6">{children}</main>
+      <main className="admin-content p-3 sm:p-5 lg:p-6"><BrebNotices showHistory={activeSection === "breb"} />{children}</main>
     </div>
   </div>;
 }

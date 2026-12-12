@@ -1,7 +1,6 @@
 import GiftAdmin from '../components/admin/GiftAdmin';
 import StaffManager from '../components/admin/StaffManager';
 import TablesBoard from '../components/admin/TablesBoard';
-import BrebNotices from '../components/admin/BrebNotices';
 import ScrollableTable from "../components/admin/ScrollableTable";
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -1070,7 +1069,6 @@ export default function AdminDashboard() {
         {activeTab === 'bonos' && <GiftAdmin />}
         {activeTab === 'personal' && <StaffManager />}
         {activeTab === 'mesas' && <TablesBoard orders={laTubaOrders} onOpen={id => navigate(`/admin/pedido/${id}`)} onNew={() => setActiveTab('registrar-venta')} />}
-        {activeTab === 'breb' && <BrebNotices showHistory />}
         {activeTab === 'inventario' && <InventoryAdmin />}
         {activeTab === 'reservas' && <ReservationsAdmin />}
         {activeTab === 'registrar-venta' && <RegisterSale />}

@@ -8,7 +8,7 @@ function noticeSubject(value) {
   });
 }
 // Automatic forwarding preserves the bank's From, To and original Message-ID.
-function parseBankNotice(headers, body, trustedRecipients, reportar = () => {}) {
+function parseBankNotice(headers, body, trustedRecipients, bancolombiaHolders = [], reportar = () => {}) {
   const omitir = motivo => { reportar(motivo); return null; };
   const values = name => headers.filter(h => h.name.toLowerCase() === name).map(h => h.value.replace(/\r?\n[ \t]+/g, ' ').trim());
   const mailbox = value => (value.match(/^[^<>,;]*<([^<>,;\s]+)>$/)?.[1] || value).trim().toLowerCase();
@@ -40,22 +40,33 @@ function parseBankNotice(headers, body, trustedRecipients, reportar = () => {}) 
   });
   if (!dmarc || !dkim) return omitir('Gmail no confirmó DMARC y DKIM del banco.');
   const subject = noticeSubject(values('subject')[0] || '').trim();
-  if (!(bancolombia ? /^Alertas y Notificaciones$/i : /^¡?Recibiste plata por Bre[-‑]B!?$/i).test(subject)) return omitir('Asunto no admitido.');
+  const nequiBusiness = !bancolombia && /^Detalle de tu venta por Bre[-‑]B$/i.test(subject);
+  if (!nequiBusiness && !(bancolombia ? /^Alertas y Notificaciones$/i : /^¡?Recibiste plata por Bre[-‑]B!?$/i).test(subject)) return omitir('Asunto no admitido.');
   const ids = values('message-id');
   if (ids.length !== 1 || !/^<[^<>\s]+@[^<>\s]+>$/.test(ids[0])) return omitir('Falta el identificador original del correo.');
   const text = body.replace(/\s+/g, ' ').trim();
   if (bancolombia) {
-    const payments = [...text.matchAll(/\bBancolombia:\s*AVENA CUBANA(?: POP)?,\s*recibiste un pago de ([\p{L}\p{M} .’'-]{2,120}?) por \$\s*([\d.,]+) en tu cuenta \*+(\d{4})\b/giu)];
-    if (payments.length !== 1) return omitir('El texto no identifica un único pago recibido por Avena Cubana.');
-    const [, payer, value, account] = payments[0];
-    let amount;
-    if (/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{2})?$/.test(value)) {
-      amount = Number(value.replace(/,/g, ''));
-    } else if (/^(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{2})?$/.test(value)) {
-      amount = Number(value.replace(/\./g, '').replace(',', '.'));
+    const payments = [...text.matchAll(/\bBancolombia:\s*([^,]{2,120}?),\s*recibiste un pago de ([\p{L}\p{M} .’'-]{2,100}?) por \$\s*([\d.,]+) en tu cuenta \*+(\d{4})\b/giu)];
+    if (payments.length !== 1) return omitir('El texto no identifica un único pago recibido en Bancolombia.');
+    const [, holder, payer, value, account] = payments[0];
+    const normalizeHolder = value => value.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
+    if (!bancolombiaHolders.some(name => normalizeHolder(name) === normalizeHolder(holder))) {
+      return omitir('El titular de Bancolombia no está en BANCOLOMBIA_TITULARES.');
     }
+    const amount = bankAmount(value);
     if (!(amount > 0 && amount < 1e13)) return omitir('Importe no reconocido.');
     return { messageId: ids[0], reference: null, payer: payer.trim(), amount, account };
+  }
+  if (nequiBusiness) {
+    const sales = [...text.matchAll(/\bMonto\s*:\s*\$\s*([\d.,]+)\s*Estado\s*:\s*Aprobada\s*Fecha\s*:\s*\d{1,2}\/\d{1,2}\/\d{4}\s+\d{1,2}:\d{2}:\d{2}\s*Pagador\s*:\s*([\p{L}][\p{L}\p{M} .’'-]{1,99}?)\s*Banco\s*:\s*[^:]+?\s*Referencia\s*:\s*[A-Z0-9-]+\s*N[uú]mero de transacci[oó]n\s*:\s*([A-Z0-9\s-]+?)\s*M[eé]todo de pago\s*:\s*QR Negocios Bre[-‑]B\b/giu)];
+    if (sales.length !== 1) return omitir('El texto no identifica una única venta aprobada de Nequi Negocios por Bre-B.');
+    const [, value, payer, transaction] = sales[0];
+    const amount = bankAmount(value, true);
+    const reference = transaction.replace(/\s/g, '');
+    if (!(amount > 0 && amount < 1e13) || !/^[A-Z0-9-]{12,64}$/i.test(reference)) {
+      return omitir('Importe o número de transacción no reconocido.');
+    }
+    return { messageId: ids[0], reference, payer: payer.trim(), amount, account: null };
   }
   const credits = [...text.matchAll(/\bRecibiste\s+(?:COP\s*)?\$?\s*((?:[1-9]\d{0,2}(?:\.\d{3})+|[1-9]\d*)(?:,\d{2})?)\s+de\s+([\p{L}][\p{L}\p{M} .’'-]{1,99}?)\s+el\s+\d{1,2}\s+de\s+[a-záéíóú]+\s+de\s+\d{4}\b/giu)];
   if (credits.length !== 1) return omitir('El texto no identifica un único abono Nequi.');
@@ -64,6 +75,15 @@ function parseBankNotice(headers, body, trustedRecipients, reportar = () => {}) 
   const reference = text.match(/\b(?:referencia de (?:la )?transacción|ID de (?:la )?transacción)\s*:\s*([a-z0-9-]{6,64})\b/i)?.[1];
   const account = text.match(/\bcuenta (?:de destino|receptora)\s*(?:terminada en|:)\s*[*x•\s]*(\d{4})(?!\d)/i)?.[1];
   return { messageId: ids[0], reference: reference || null, payer: credits[0][2].trim(), amount, account: account || null };
+}
+
+function bankAmount(value, colombianFirst = false) {
+  const colombian = /^(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{2})?$/;
+  const international = /^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{2})?$/;
+  if (colombianFirst && colombian.test(value)) return Number(value.replace(/\./g, '').replace(',', '.'));
+  if (international.test(value)) return Number(value.replace(/,/g, ''));
+  if (colombian.test(value)) return Number(value.replace(/\./g, '').replace(',', '.'));
+  return NaN;
 }
 
 function noticeBody(part, messageId) {
@@ -96,7 +116,14 @@ function noticeBody(part, messageId) {
   const charset = cabecera && cabecera.value.match(/\bcharset\s*=\s*["']?([\w.-]+)/i);
   const texto = Utilities.newBlob(bytes).getDataAsString(charset ? charset[1] : 'UTF-8');
   if (tipo === 'text/plain') return texto;
+  const entities = {nbsp: ' ', amp: '&', aacute: 'á', eacute: 'é', iacute: 'í', oacute: 'ó', uacute: 'ú', ntilde: 'ñ'};
   return texto.replace(/<(style|script)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ')
-    .replace(/<[^>]+>/g, ' ').replace(/&nbsp;|&#160;/gi, ' ').replace(/&amp;/gi, '&')
-    .replace(/&#(\d{1,5});/g, (_, n) => String.fromCharCode(Number(n)));
+    .replace(/<[^>]+>/g, ' ').replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (entity, name) => {
+      if (name[0] === '#') {
+        const code = /^#x/i.test(name) ? Number.parseInt(name.slice(2), 16) : Number(name.slice(1));
+        return code <= 0x10ffff ? String.fromCodePoint(code) : entity;
+      }
+      const letter = entities[name.toLowerCase()];
+      return letter ? (name[0] === name[0].toUpperCase() ? letter.toUpperCase() : letter) : entity;
+    });
 }

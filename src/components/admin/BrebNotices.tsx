@@ -3,12 +3,14 @@ import { Link } from "react-router-dom";
 import { RotateCcw, Volume2 } from "lucide-react";
 import { supabase } from "../../lib/supabase";
 import { bogotaStart, bogotaToday, periodDates } from "../../lib/adminPeriods";
+import ScrollableTable from "./ScrollableTable";
 
 type Notice = { id: number; received_at: string; amount: number; payer: string; account_last4: string | null };
 const fields = "id,received_at,amount,payer,account_last4";
 const money = new Intl.NumberFormat("es-CO", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 const date = new Intl.DateTimeFormat("es-CO", { dateStyle: "short", timeStyle: "short", timeZone: "America/Bogota" });
 const pageSize = 20;
+const button = "inline-flex min-h-10 items-center justify-center gap-2 rounded-md border border-[#743c20] bg-[#743c20] px-3 py-2 text-sm font-semibold text-white hover:bg-[#552812] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#743c20] disabled:opacity-50";
 const periods = ["Hoy", "Ayer", "Esta semana", "Este mes", "Todas las fechas"] as const;
 type Period = typeof periods[number];
 function historyRange(period: Period, today: string) {
@@ -36,7 +38,7 @@ function speak(text: string, report: (error: string) => void, done?: () => void)
 export default function BrebNotices({ showHistory }: { showHistory: boolean }) {
   const [history, setHistory] = useState<Notice[]>([]);
   const [latest, setLatest] = useState<Notice | null>(null);
-  const [period, setPeriod] = useState<Period>("Hoy");
+  const [period, setPeriod] = useState<Period>("Todas las fechas");
   const [previous, setPrevious] = useState<Pick<Notice, "received_at" | "id">[]>([]);
   const before = previous.at(-1);
   const [more, setMore] = useState(false);
@@ -54,6 +56,7 @@ export default function BrebNotices({ showHistory }: { showHistory: boolean }) {
   const [retryNotice, setRetryNotice] = useState<Pick<Notice, "id" | "amount" | "payer"> | null>(null);
   const playing = useRef(false);
   const [banner, setBanner] = useState<Notice | null>(null);
+  const panelReading = useRef(false);
   const lastSeen = useRef<number | null>(null);
   const canSpeak = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
 
@@ -63,20 +66,23 @@ export default function BrebNotices({ showHistory }: { showHistory: boolean }) {
     const enableAnnouncements = () => {
       if (active) { setAudioError(""); setVoiceReady(true); }
     };
-    const unlock = () => {
+    const unlock = (event?: Event) => {
+      if (event?.target instanceof Element && event.target.closest("[data-breb-read]")) return;
       if (activated.current) return;
       activated.current = true;
       const greetOnce = () => {
-        if (!active) return;
         let greeted = greetedThisSession;
         try { greeted ||= localStorage.getItem(greetingKey) === "1"; }
         catch { /* Usa la memoria de esta sesión. */ }
         if (greeted) { enableAnnouncements(); return; }
-        greetedThisSession = true;
-        try { localStorage.setItem(greetingKey, "1"); } catch { /* Almacenamiento restringido. */ }
         const utterance = new SpeechSynthesisUtterance("Voz de caja activada.");
         utterance.lang = "es-CO";
-        utterance.onend = enableAnnouncements;
+        utterance.onend = () => {
+          if (!active) return;
+          greetedThisSession = true;
+          try { localStorage.setItem(greetingKey, "1"); } catch { /* Almacenamiento restringido. */ }
+          enableAnnouncements();
+        };
         utterance.onerror = () => {
           if (!active) return;
           activated.current = false;
@@ -84,13 +90,10 @@ export default function BrebNotices({ showHistory }: { showHistory: boolean }) {
         };
         window.speechSynthesis.speak(utterance);
       };
-      if (navigator.locks) void navigator.locks.request(greetingKey, greetOnce).catch(greetOnce);
-      else greetOnce();
+      greetOnce();
     };
     unlockAudio.current = unlock;
-    let resume = greetedThisSession || navigator.userActivation?.hasBeenActive;
-    try { resume ||= localStorage.getItem(greetingKey) === "1"; } catch { /* Usa la sesión. */ }
-    const timer = resume ? window.setTimeout(unlock, 0) : undefined;
+    const timer = navigator.userActivation?.hasBeenActive ? window.setTimeout(unlock, 0) : undefined;
     window.addEventListener("pointerdown", unlock);
     window.addEventListener("keydown", unlock);
     return () => {
@@ -152,6 +155,7 @@ export default function BrebNotices({ showHistory }: { showHistory: boolean }) {
     setAudioError("");
     speak(phrase(n), () => {
       playing.current = false;
+      setAudioError("El navegador no pudo reproducir el aviso. Puedes repetirlo.");
       setRetryNotice(n);
     }, () => {
       playing.current = false;
@@ -159,13 +163,30 @@ export default function BrebNotices({ showHistory }: { showHistory: boolean }) {
       try { sessionStorage.removeItem("la-tuba-breb-pending-id"); } catch { /* Usa la sesión. */ }
     });
   }
+  const readHistory = (notices: Notice[]) => {
+    if (!canSpeak || playing.current || panelReading.current || window.speechSynthesis.speaking) return;
+    panelReading.current = true;
+    setAudioError("");
+    const next = (index: number) => {
+      if (!panelReading.current) return;
+      if (index >= notices.length) { panelReading.current = false; return; }
+      speak(phrase(notices[index]), error => { panelReading.current = false; setAudioError(error); }, () => next(index + 1));
+    };
+    next(0);
+  };
+  useEffect(() => () => {
+    if (panelReading.current) {
+      panelReading.current = false;
+      window.speechSynthesis.cancel();
+    }
+  }, []);
   useEffect(() => {
     if (!voiceReady || !voiceEnabled || !supabase || retryNotice) return;
     const db = supabase;
     let active = true;
     let busy = false;
     const announce = async () => {
-      if (busy || playing.current || document.visibilityState !== "visible" || window.speechSynthesis.speaking || window.speechSynthesis.pending) return;
+      if (busy || playing.current || panelReading.current || document.visibilityState !== "visible" || window.speechSynthesis.speaking || window.speechSynthesis.pending) return;
       busy = true;
       try {
         if (!pendingId.current) {
@@ -175,16 +196,16 @@ export default function BrebNotices({ showHistory }: { showHistory: boolean }) {
           const result = await db.from("breb_notices").select("id,amount,payer").eq("id", pendingId.current).maybeSingle();
           if (result.error) throw result.error;
           if (!active) return;
-          if (result.data) { playClaimed(result.data); return; }
+          if (result.data) { if (!panelReading.current) playClaimed(result.data); return; }
           pendingId.current = null;
           try { sessionStorage.removeItem("la-tuba-breb-pending-id"); } catch { /* Usa la sesión. */ }
         }
         const { data, error } = await db.rpc("claim_breb_announcement", { p_since: new Date(0).toISOString() });
         if (error) throw error;
-                if (data?.[0]) {
+        if (data?.[0]) {
           pendingId.current = data[0].id;
           try { sessionStorage.setItem("la-tuba-breb-pending-id", String(data[0].id)); } catch { /* Usa la sesión. */ }
-          if (active) playClaimed(data[0]);
+          if (active && !panelReading.current) playClaimed(data[0]);
         }
       } catch {
         if (active) setAudioError("No se pudo comprobar el siguiente aviso de voz. Reintentando…");
@@ -200,18 +221,17 @@ export default function BrebNotices({ showHistory }: { showHistory: boolean }) {
     const timer = window.setTimeout(() => setBanner(null), 10000);
     return () => window.clearTimeout(timer);
   }, [banner]);
-  useEffect(() => () => { if (canSpeak) window.speechSynthesis.cancel(); }, [canSpeak]);
 
   const notice = showHistory ? latest : banner;
   const senderSummary = notice && (
-    <div role="status" className="mb-3 rounded-lg bg-sky-50 p-3 text-sm text-slate-900">
+    <div role="status" className="mb-3 rounded-lg bg-[#f2e5d7] p-3 text-sm text-[#542006]">
       <p className="font-semibold">{showHistory ? "Último aviso Bre-B" : "Nuevo aviso Bre-B"} · $ {money.format(notice.amount)}</p>
       <p className="break-words">Envió el dinero: <strong>{notice.payer}</strong></p>
-      {!showHistory && <Link className="font-semibold underline" to="/admin?seccion=breb">Ver historial</Link>}
+      {!showHistory && <Link className={`${button} mt-2`} reloadDocument to="/admin?seccion=breb">Ver historial</Link>}
     </div>
   );
   const audioAction = voiceEnabled && canSpeak && (retryNotice || !voiceReady) && (
-    <button type="button" className="mb-2 rounded-full bg-sky-700 px-4 py-2 text-sm text-white"
+    <button type="button" className={`${button} ${showHistory ? "" : "mb-2"}`}
       onClick={() => { if (retryNotice) playClaimed(retryNotice); else unlockAudio.current(); }}>
       {retryNotice ? "Escuchar transferencia pendiente" : "Activar sonido de avisos"}
     </button>
@@ -219,20 +239,19 @@ export default function BrebNotices({ showHistory }: { showHistory: boolean }) {
   if (!showHistory) return <>{senderSummary}{audioAction}</>;
   return <section className="breb-history mx-auto max-w-6xl space-y-4 py-3">
     <div className="grid items-start gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr))]">
-      <div className="min-w-0">
-        {senderSummary}
-      </div>
+      {senderSummary && <div className="min-w-0">{senderSummary}</div>}
       <div className="min-w-0 space-y-2">
         <div className="flex flex-wrap gap-2">
           {audioAction}
-          <button type="button" disabled={!canSpeak} aria-pressed={voiceEnabled} className="inline-flex items-center gap-2 rounded-full bg-sky-700 px-4 py-2 text-white disabled:opacity-50" onClick={() => {
+          <button type="button" disabled={!canSpeak} aria-pressed={voiceEnabled} className={button} onClick={() => {
             setAudioError("");
             const enabled = !voiceEnabled;
             setVoiceEnabled(enabled);
             try { localStorage.setItem("la-tuba-breb-voice", enabled ? "on" : "off"); } catch { /* Preferencia durante esta sesión. */ }
             if (!enabled) { setVoiceReady(false); window.speechSynthesis.cancel(); }
           }}><Volume2 size={18}/>{voiceEnabled ? "Desactivar voz" : "Activar voz en este equipo"}</button>
-          <button type="button" disabled={!latest || !canSpeak} className="inline-flex items-center gap-2 rounded-full border border-sky-300 bg-white px-4 py-2 disabled:opacity-50" onClick={() => { if (latest) speak(phrase(latest), setAudioError); }}><RotateCcw size={17}/>Repetir último aviso</button>
+          <button type="button" data-breb-read disabled={!latest || !canSpeak} className={button} onClick={() => { if (latest) readHistory([latest]); }}><RotateCcw size={17}/>Repetir último aviso</button>
+          <button type="button" data-breb-read disabled={loading || !history.length || !canSpeak} className={button} onClick={() => readHistory(history)}><Volume2 size={17}/>Leer avisos de esta página</button>
         </div>
         {voiceEnabled && canSpeak && !voiceReady && <p className="text-sm text-slate-600">La voz está habilitada. Toca la pantalla para comenzar a escuchar.</p>}
       </div>
@@ -241,11 +260,11 @@ export default function BrebNotices({ showHistory }: { showHistory: boolean }) {
     <div role="group" aria-label="Filtrar comprobantes por fecha" className="flex flex-wrap gap-2">
       {periods.map(option => <button key={option} type="button" aria-pressed={option === period}
         onClick={() => { if (option !== period) { setLoading(true); setPeriod(option); setPrevious([]); } }}
-        className={`rounded-full px-4 py-2 text-sm font-semibold ${option === period ? "bg-sky-700 text-white" : "border border-sky-200 bg-white text-sky-800"}`}>{option}</button>)}
+        className={`${button} ${option === period ? "ring-2 ring-[#743c20] ring-offset-2" : ""}`}>{option}</button>)}
     </div>
-    <div className="admin-data-table" role="region" aria-label="Historial de avisos Bre-B" tabIndex={0}><table><thead><tr><th aria-sort="descending">Fecha y hora de recepción (Colombia)</th><th>Quién envió</th><th>Valor</th><th>Cuenta receptora</th></tr></thead>
-      <tbody>{!loading && history.map(n => <tr key={n.id}><td>{date.format(new Date(n.received_at))}</td><td>{n.payer}</td><td>$ {money.format(n.amount)}</td><td>{n.account_last4 ? "•••• " + n.account_last4 : "Sin dato"}</td></tr>)}</tbody></table></div>
+    <ScrollableTable label="Historial de avisos Bre-B"><table><thead><tr><th aria-sort="descending">Fecha y hora de recepción (Colombia)</th><th>Quién envió</th><th>Valor</th><th>Cuenta receptora</th></tr></thead>
+      <tbody>{!loading && history.map(n => <tr key={n.id}><td>{date.format(new Date(n.received_at))}</td><td>{n.payer}</td><td>$ {money.format(n.amount)}</td><td>{n.account_last4 ? "•••• " + n.account_last4 : "Sin dato"}</td></tr>)}</tbody></table></ScrollableTable>
     {loading ? <p>Cargando avisos…</p> : !sourceError && !history.length && <p>No hay comprobantes para este período.</p>}
-    {(before || more) && <nav aria-label="Páginas del historial" className="flex gap-3"><button type="button" disabled={!before || loading} onClick={() => setPrevious(previous.slice(0,-1))}>Anterior</button><button type="button" disabled={!more || loading} onClick={() => setPrevious([...previous, history[history.length-1]])}>Siguiente</button></nav>}
+    {(before || more) && <nav aria-label="Páginas del historial" className="flex gap-3"><button type="button" className={button} disabled={!before || loading} onClick={() => setPrevious(previous.slice(0,-1))}>Anterior</button><button type="button" className={button} disabled={!more || loading} onClick={() => setPrevious([...previous, history[history.length-1]])}>Siguiente</button></nav>}
   </section>;
 }
