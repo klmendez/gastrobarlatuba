@@ -8,6 +8,28 @@ import { isFixedPrice } from "../data/products";
 
 type Props = { embedded?: boolean; showHeader?: boolean; productType?: "carta" | "otro" };
 
+const menuCategoryOrder = [
+  "carta-entradas",
+  "carta-fritos",
+  "carta-ceviches-y-cocteles",
+  "carta-pescados",
+  "carta-arroces",
+  "carta-camarones-y-langostinos",
+  "carta-cazuelas",
+  "carta-encocados",
+  "carta-otros-platos",
+  "carta-picadas",
+  "carta-picadas-de-fritos",
+  "carta-combos-de-fritos",
+];
+
+function menuCategoryPosition(id: string) {
+  const position = menuCategoryOrder.indexOf(id);
+  if (position >= 0) return position;
+  if (id === "bebida-cocteles") return menuCategoryOrder.length + 1;
+  return menuCategoryOrder.length + (id.startsWith("bebida-") ? 2 : 0);
+}
+
 export default function Catalogo({ embedded = false, showHeader = true, productType = "carta" }: Props) {
   const [selectedCategory, setSelectedCategory] = useState("todas");
   const { selectedCountByProduct, addProduct, removeLastOfProduct } = useOrderItems();
@@ -16,7 +38,9 @@ export default function Catalogo({ embedded = false, showHeader = true, productT
   const navRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const { products, categories, loading, error, reload } = useStoreProducts();
-  const sectionCategories = categories.filter(category => productType === "otro" ? category.id.startsWith("otro-") : !category.id.startsWith("otro-")).sort((a, b) => Number(a.id.startsWith("bebida-")) - Number(b.id.startsWith("bebida-")));
+  const sectionCategories = categories
+    .filter(category => productType === "otro" ? category.id.startsWith("otro-") : !category.id.startsWith("otro-"))
+    .sort((a, b) => menuCategoryPosition(a.id) - menuCategoryPosition(b.id));
   const carta = sectionCategories.map(category => ({ ...category, products: products.filter(product => product.categoryId === category.id).sort((a, b) => category.id.startsWith("bebida-") && a.category === "frutafresh" && b.category === "frutafresh" && isFixedPrice(a.prices) && isFixedPrice(b.prices) ? a.prices.fijo - b.prices.fijo : 0) }));
   const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const visibleCategories = carta.map((category) => ({ ...category, products: category.products.filter((item) => normalize(item.name).includes(normalize(query.trim()))) }))
