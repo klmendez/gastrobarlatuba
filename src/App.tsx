@@ -5,6 +5,7 @@ import Footer from "./components/Footer";
 import CartBubble from "./components/CartBubble";
 import PageLoading from './components/PageLoading';
 import PageErrorBoundary from './components/PageErrorBoundary';
+import { RESERVATION_MENU_PATH } from './lib/reservationMenu';
 
 const Guia = lazy(() => import('./pages/Guia'));
 const Home = lazy(() => import('./pages/Home'));
@@ -20,6 +21,7 @@ const EventsExperience = lazy(() => import('./pages/EventsExperience'));
 const MenuDelDia = lazy(() => import('./pages/MenuDelDia'));
 const ElegirPedido = lazy(() => import('./pages/ElegirPedido'));
 const Reservas = lazy(() => import('./pages/Reservas'));
+const ReservationMenuPage = lazy(() => import('./pages/ReservationMenuPage'));
 const AdminAuth = lazy(() => import('./components/AdminAuth'));
 
 function ScrollToTop() {
@@ -51,6 +53,7 @@ function AppLayout() {
           <Route path="/menu-del-dia" element={<MenuDelDia />} />
           <Route path="/elegir-pedido" element={<ElegirPedido />} />
           <Route path="/reservas" element={<Reservas />} />
+          <Route path={`${RESERVATION_MENU_PATH}/:token`} element={<ReservationMenuPage />} />
           <Route path="/experiencia" element={<EventsExperience />} />
           <Route path="/eventos" element={<EventsExperience />} />
           <Route path="/armar/*" element={<ArmarPedido />} />

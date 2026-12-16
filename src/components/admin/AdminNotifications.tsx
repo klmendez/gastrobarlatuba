@@ -85,7 +85,7 @@ export default function AdminNotifications({ onNavigate }: { onNavigate: (sectio
         if (orderResult.error || reservationResult.error || stockResult.error) throw new Error('No se pudieron cargar las notificaciones.');
         if (!alive) return;
         const nextOrders = (orderResult.data ?? []).map(row => ({ id: row.id, created_at: row.created_at, label: `Pedido ${row.order_number}`, detail: cop(row.total) }));
-        const nextReservations = (reservationResult.data ?? []).map(row => ({ id: row.id, created_at: row.created_at, label: `Reserva de ${row.customer_name}`, detail: `${row.reservation_date} · ${String(row.reservation_time).slice(0,5)}` }));
+        const nextReservations = (reservationResult.data ?? []).map(row => ({ id: row.id, created_at: row.created_at, label: `Reserva de ${row.customer_name}`, detail: row.reservation_date ? `${row.reservation_date} · ${String(row.reservation_time).slice(0,5)}` : 'Fecha pendiente' }));
         if (!initialized) {
           try {
             const saved = JSON.parse(localStorage.getItem(key) || 'null');
